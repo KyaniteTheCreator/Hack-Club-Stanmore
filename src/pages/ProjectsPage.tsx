@@ -1,0 +1,80 @@
+import { ArrowRight } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { Page } from "../components/ui/Page";
+import { createSlug, featuredProjects } from "../data/community";
+
+export function ProjectsPage() {
+  const galleryProjects = [...featuredProjects, ...featuredProjects];
+
+  return (
+    <Page>
+      <div className="page-hero">
+        <span className="kicker">COMMUNITY GALLERY</span>
+        <h1>Things we shipped.</h1>
+        <p>
+          Student work across web, games, hardware, and creative technology.
+        </p>
+      </div>
+
+      <div className="button-row project-actions">
+        <Link className="button primary" to="/submit-project">
+          Submit a project <ArrowRight size={18} />
+        </Link>
+      </div>
+
+      <div className="project-grid large">
+        {galleryProjects.map((project, index) => (
+          <Link
+            className="project-card"
+            to={`/projects/${createSlug(project.title)}`}
+            key={`${project.title}-${index}`}
+          >
+            <img src={project.image} alt="" />
+            <div>
+              <span>{project.category}</span>
+              <h3>{project.title}</h3>
+              <p>by {project.creator}</p>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </Page>
+  );
+}
+
+export function ProjectDetailPage() {
+  const { slug } = useParams();
+  const project = featuredProjects.find(
+    (item) => createSlug(item.title) === slug,
+  );
+
+  if (!project) {
+    return (
+      <Page>
+        <div className="page-hero">
+          <span className="kicker">PROJECTS</span>
+          <h1>Project not found.</h1>
+          <Link className="button secondary" to="/projects">
+            Back to projects
+          </Link>
+        </div>
+      </Page>
+    );
+  }
+
+  return (
+    <Page>
+      <div className="page-hero">
+        <span className="kicker">{project.category}</span>
+        <h1>{project.title}</h1>
+        <p>Created by {project.creator}.</p>
+      </div>
+      <div className="project-detail">
+        <img src={project.image} alt="" />
+        <Link className="button primary" to="/submit-project">
+          Submit your own project <ArrowRight size={18} />
+        </Link>
+      </div>
+    </Page>
+  );
+}

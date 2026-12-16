@@ -1,0 +1,27 @@
+grant usage on schema public to anon, authenticated;
+
+grant select on public.profiles to authenticated;
+grant select on public.team_members to anon, authenticated;
+grant select on public.schedules to anon, authenticated;
+grant insert, update on public.schedules to authenticated;
+grant select on public.schedule_entries to anon, authenticated;
+grant insert, update, delete on public.schedule_entries to authenticated;
+grant select on public.project_submissions to authenticated;
+grant insert on public.project_submissions to anon, authenticated;
+grant update, delete on public.project_submissions to authenticated;
+grant select on public.published_projects to anon, authenticated;
+grant insert, update, delete on public.published_projects to authenticated;
+grant insert on public.project_likes to anon, authenticated;
+grant select on public.joining_applications to authenticated;
+grant insert on public.joining_applications to anon, authenticated;
+grant update, delete on public.joining_applications to authenticated;
+grant select, insert, update, delete on public.application_notes to authenticated;
+grant select on public.resources to anon, authenticated;
+grant select on public.sponsors to anon, authenticated;
+grant select on public.homepage_content to anon, authenticated;
+grant insert, update, delete on public.homepage_content to authenticated;
+grant insert, update, delete on public.media_assets to authenticated;
+grant select on public.notifications to authenticated;
+grant select on public.audit_logs to authenticated;
+grant insert on public.email_subscriptions to anon, authenticated;
+grant insert on public.contact_messages to anon, authenticated;
