@@ -72,7 +72,16 @@ export function ProjectDetailPage() {
         <p>{project.description || `Created by ${project.creator}.`}</p>
       </div>
       <div className="project-detail">
-        <img src={project.image} alt="" />
+        <div className="project-detail-gallery">
+          <img src={project.image} alt={`${project.title} cover`} />
+          {project.additionalImages?.map((image, index) => (
+            <img
+              src={image}
+              alt={`${project.title} image ${index + 1}`}
+              key={`${image}-${index}`}
+            />
+          ))}
+        </div>
         <Link className="button primary" to="/submit-project">
           Submit your own project <ArrowRight size={18} />
         </Link>

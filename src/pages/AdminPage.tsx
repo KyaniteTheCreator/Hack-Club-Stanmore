@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowUpRight,
@@ -7,45 +8,59 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Moon,
+  Settings,
+  Sun,
   Trophy,
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Page } from "../components/ui/Page";
 import { supabase } from "../lib/supabase";
+import { useTheme } from "../lib/useTheme";
+import {
+  adminSectionIds,
+  defaultAdminPanelSettings,
+  normalizeAdminPanelSettings,
+  type AdminPanelSettings,
+  type AdminSectionId,
+} from "../data/adminPanelSettings";
+import { AdminPanelEditor } from "./admin/AdminPanelEditor";
 import { AdminOverview } from "./admin/AdminOverview";
 import { ApplicationsManager } from "./admin/ApplicationsManager";
 import { HomeContentEditor } from "./admin/HomeContentEditor";
 import { LeaderboardPanel } from "./admin/LeaderboardPanel";
 import { ProjectsManager } from "./admin/ProjectsManager";
 import { ScheduleManager } from "./admin/ScheduleManager";
+import { UsersManager } from "./admin/UsersManager";
 
-type AdminPanelId =
-  | "overview"
-  | "content"
-  | "schedules"
-  | "projects"
-  | "applications"
-  | "leaderboard";
-
-const adminPanels = [
-  { id: "overview", label: "Overview", icon: <LayoutDashboard /> },
-  { id: "content", label: "Site editor", icon: <FileText /> },
-  { id: "schedules", label: "Schedules", icon: <CalendarDays /> },
-  { id: "projects", label: "Projects", icon: <Code2 /> },
-  { id: "applications", label: "Applications", icon: <Users /> },
-  { id: "leaderboard", label: "Leaderboard", icon: <Trophy /> },
-] as const;
+const adminPanelIcons = {
+  overview: <LayoutDashboard />,
+  content: <FileText />,
+  schedules: <CalendarDays />,
+  projects: <Code2 />,
+  applications: <Users />,
+  leaderboard: <Trophy />,
+  users: <Users />,
+  settings: <Settings />,
+} satisfies Record<AdminSectionId, ReactNode>;
 
 export function AdminPage() {
+  const { theme, toggleTheme } = useTheme();
+  const [settings, setSettings] = useState<AdminPanelSettings>(
+    defaultAdminPanelSettings,
+  );
+  const [settingsReady, setSettingsReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [checkingAccess, setCheckingAccess] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [accessRole, setAccessRole] = useState<"administrator" | "editor" | null>(
+    null,
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [panel, setPanel] = useState<AdminPanelId>("overview");
+  const [panel, setPanel] = useState<AdminSectionId>("overview");
 
   useEffect(() => {
     if (!supabase) {
@@ -87,7 +102,7 @@ export function AdminPage() {
   useEffect(() => {
     const client = supabase;
     if (!session || !client) {
-      setIsAdmin(false);
+      setAccessRole(null);
       setCheckingAccess(false);
       return;
     }
@@ -104,13 +119,16 @@ export function AdminPage() {
         if (!active) return;
         if (profileError) {
           setError(`Unable to verify administrator access: ${profileError.message}`);
-          setIsAdmin(false);
-        } else if (profile?.role === "administrator" && !profile.disabled) {
+          setAccessRole(null);
+        } else if (
+          (profile?.role === "administrator" || profile?.role === "editor") &&
+          !profile.disabled
+        ) {
           setError("");
-          setIsAdmin(true);
+          setAccessRole(profile.role);
         } else {
-          setError("This account does not have administrator access.");
-          setIsAdmin(false);
+          setError("This account does not have staff access.");
+          setAccessRole(null);
         }
         setCheckingAccess(false);
       } catch (profileError: unknown) {
@@ -120,7 +138,7 @@ export function AdminPage() {
             ? profileError.message
             : "Unable to verify administrator access.";
         setError(message);
-        setIsAdmin(false);
+        setAccessRole(null);
         setCheckingAccess(false);
       }
     })();
@@ -129,6 +147,58 @@ export function AdminPage() {
       active = false;
     };
   }, [session]);
+
+  useEffect(() => {
+    if (accessRole !== "administrator") {
+      if (accessRole === "editor") setSettingsReady(true);
+      return;
+    }
+    if (!supabase) {
+      setSettingsReady(true);
+      return;
+    }
+
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error: settingsError } = await supabase
+          .from("homepage_content")
+          .select("content")
+          .eq("id", "admin-settings")
+          .maybeSingle();
+        if (!active) return;
+        if (settingsError) throw settingsError;
+        if (data) setSettings(normalizeAdminPanelSettings(data.content));
+      } catch (settingsError: unknown) {
+        if (active) {
+          setError(
+            settingsError instanceof Error
+              ? settingsError.message
+              : "Unable to load admin panel settings.",
+          );
+        }
+      } finally {
+        if (active) setSettingsReady(true);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [accessRole]);
+
+  const visibleSectionIds = new Set<string>(
+    accessRole === "administrator"
+      ? adminSectionIds
+      : ["overview", "schedules", "projects", "applications"],
+  );
+  const adminPanels = settings.navigationOrder
+    .filter((id) => visibleSectionIds.has(id))
+    .map((id) => ({
+      id,
+      label: settings.navigationLabels[id],
+      icon: adminPanelIcons[id],
+    }));
 
   async function login(event: FormEvent) {
     event.preventDefault();
@@ -168,7 +238,11 @@ export function AdminPage() {
     }
   }
 
-  if (!authReady || checkingAccess) {
+  if (
+    !authReady ||
+    checkingAccess ||
+    (accessRole === "administrator" && !settingsReady)
+  ) {
     return (
       <Page>
         <div className="admin-login" role="status">
@@ -178,7 +252,7 @@ export function AdminPage() {
     );
   }
 
-  if (!session || !isAdmin) {
+  if (!session || !accessRole) {
     return (
       <Page>
         <div className="admin-login">
@@ -230,7 +304,7 @@ export function AdminPage() {
         <aside className="admin-sidebar">
           <Link className="admin-brand" to="/">
             <span>HCS</span>
-            <small>CONTROL ROOM</small>
+            <small>{settings.brandName}</small>
           </Link>
           <nav aria-label="Admin sections">
             {adminPanels.map((item) => (
@@ -248,7 +322,7 @@ export function AdminPage() {
             <div className="admin-user">
               <span>{session.user.email?.slice(0, 1).toUpperCase() ?? "A"}</span>
               <div>
-                <b>Administrator</b>
+                <b>{accessRole === "administrator" ? "Administrator" : "Editor"}</b>
                 <small>{session.user.email}</small>
               </div>
             </div>
@@ -260,6 +334,14 @@ export function AdminPage() {
         <section className="admin-main">
           <header className="admin-topbar">
             <span><span className="live-dot" /> Workspace connected</span>
+            <button
+              className="icon-button admin-theme-toggle"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            >
+              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+              <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+            </button>
             <Link to="/">
               View website <ArrowUpRight size={16} />
             </Link>
@@ -267,17 +349,29 @@ export function AdminPage() {
           {panel === "overview" && (
             <AdminOverview
               onNavigate={(nextPanel) => setPanel(nextPanel)}
+              settings={settings}
             />
           )}
           {panel === "content" && <HomeContentEditor />}
           {panel === "schedules" && (
             <ScheduleManager userId={session.user.id} />
           )}
-          {panel === "projects" && <ProjectsManager />}
+          {panel === "projects" && (
+            <ProjectsManager canAssignOwners={accessRole === "administrator"} />
+          )}
           {panel === "applications" && (
-            <ApplicationsManager userId={session.user.id} />
+            <ApplicationsManager
+              userId={session.user.id}
+              canManageNotes={accessRole === "administrator"}
+            />
           )}
           {panel === "leaderboard" && <LeaderboardPanel />}
+          {panel === "users" && (
+            <UsersManager currentUserId={session.user.id} />
+          )}
+          {panel === "settings" && (
+            <AdminPanelEditor settings={settings} onSaved={setSettings} />
+          )}
         </section>
       </div>
     </Page>

@@ -1,0 +1,14 @@
+{
+  "files.exclude": {
+    "**/.env.local": true,
+    "**/*.tsbuildinfo": true,
+    "**/dist": true,
+    "**/node_modules": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json",
+    "tsconfig.json": "tsconfig.app.json, tsconfig.node.json"
+  }
+}

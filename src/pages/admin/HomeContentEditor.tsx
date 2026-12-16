@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   GripVertical,
   Save,
@@ -11,13 +13,65 @@ import {
   normalizeHomeContent,
 } from "../../data/homeContent";
 import type { HomeContent, HomeSectionId } from "../../data/homeContent";
+import { mascotImage, shortLogoImage } from "../../data/community";
+import {
+  usePublishedProjects,
+  usePublishedSchedule,
+} from "../../lib/publicContent";
 import { supabase } from "../../lib/supabase";
 
+type DraggedSection = HomeSectionId | null;
+type EditorViewport = "desktop" | "mobile";
+
+interface InlineTextProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  className?: string;
+  multiline?: boolean;
+}
+
+function InlineText({
+  label,
+  value,
+  onChange,
+  className = "",
+  multiline = false,
+}: InlineTextProps) {
+  const handleChange = (
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => onChange(event.currentTarget.value);
+
+  if (multiline) {
+    return (
+      <textarea
+        aria-label={label}
+        className={`site-editor-inline ${className}`}
+        rows={2}
+        value={value}
+        onChange={handleChange}
+      />
+    );
+  }
+
+  return (
+    <input
+      aria-label={label}
+      className={`site-editor-inline ${className}`}
+      style={{ width: `${Math.min(Math.max(value.length + 1, 3), 38)}ch` }}
+      value={value}
+      onChange={handleChange}
+    />
+  );
+}
+
 const sectionLabels: Record<HomeSectionId, string> = {
+  hero: "Hero banner",
+  ticker: "Values ticker",
   programme: "Programme preview",
   stats: "Community stats",
   projects: "Project gallery",
-  cta: "Join the club callout",
+  cta: "Join the club banner",
 };
 
 export function HomeContentEditor() {
@@ -25,11 +79,12 @@ export function HomeContentEditor() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [draggedSection, setDraggedSection] = useState<HomeSectionId | null>(
-    null,
-  );
+  const [draggedSection, setDraggedSection] = useState<DraggedSection>(null);
+  const [viewport, setViewport] = useState<EditorViewport>("desktop");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const schedule = usePublishedSchedule();
+  const projects = usePublishedProjects();
 
   useEffect(() => {
     if (!supabase) {
@@ -83,10 +138,7 @@ export function HomeContentEditor() {
     setNotice("");
   }
 
-  function updateHero(
-    field: keyof HomeContent["hero"],
-    value: string,
-  ) {
+  function updateHero(field: keyof HomeContent["hero"], value: string) {
     edit((current) => ({
       ...current,
       hero: { ...current.hero, [field]: value },
@@ -107,7 +159,11 @@ export function HomeContentEditor() {
   function moveSection(section: HomeSectionId, targetIndex: number) {
     edit((current) => {
       const currentIndex = current.sectionOrder.indexOf(section);
-      if (currentIndex < 0 || targetIndex < 0 || targetIndex >= current.sectionOrder.length) {
+      if (
+        currentIndex < 0 ||
+        targetIndex < 0 ||
+        targetIndex >= current.sectionOrder.length
+      ) {
         return current;
       }
       const next = [...current.sectionOrder];
@@ -117,7 +173,10 @@ export function HomeContentEditor() {
     });
   }
 
-  async function writeContent(id: "home-draft" | "home", status: "draft" | "published") {
+  async function writeContent(
+    id: "home-draft" | "home",
+    status: "draft" | "published",
+  ) {
     if (!supabase) throw new Error("Supabase is not configured.");
     const { error: saveError } = await supabase
       .from("homepage_content")
@@ -140,7 +199,7 @@ export function HomeContentEditor() {
     try {
       await writeContent("home-draft", "draft");
       setDirty(false);
-      setNotice("Draft saved. The public homepage has not changed yet.");
+      setNotice("Draft saved. The live website is unchanged.");
     } catch (saveError: unknown) {
       setError(
         saveError instanceof Error ? saveError.message : "Unable to save draft.",
@@ -158,7 +217,7 @@ export function HomeContentEditor() {
       await writeContent("home-draft", "draft");
       await writeContent("home", "published");
       setDirty(false);
-      setNotice("Homepage changes are live.");
+      setNotice("Your changes are now live on the website.");
     } catch (publishError: unknown) {
       setError(
         publishError instanceof Error
@@ -170,278 +229,438 @@ export function HomeContentEditor() {
     }
   }
 
-  if (loading) {
-    return <p className="admin-loading" role="status">Loading homepage content…</p>;
+  function renderEditorSection(section: HomeSectionId, index: number) {
+    const controls = (
+      <div className="site-editor-block-controls">
+        <button
+          type="button"
+          className="site-editor-drag-handle"
+          draggable
+          aria-label={`Drag to move ${sectionLabels[section]}`}
+          title={`Drag to move ${sectionLabels[section]}`}
+          onDragStart={(event) => {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", section);
+            setDraggedSection(section);
+          }}
+          onDragEnd={() => setDraggedSection(null)}
+        >
+          <GripVertical size={17} />
+          <span>{sectionLabels[section]}</span>
+        </button>
+        <button
+          type="button"
+          className="site-editor-move-button"
+          aria-label={`Move ${sectionLabels[section]} up`}
+          disabled={index === 0}
+          onClick={() => moveSection(section, index - 1)}
+        >
+          <ArrowUp size={15} />
+        </button>
+        <button
+          type="button"
+          className="site-editor-move-button"
+          aria-label={`Move ${sectionLabels[section]} down`}
+          disabled={index === content.sectionOrder.length - 1}
+          onClick={() => moveSection(section, index + 1)}
+        >
+          <ArrowDown size={15} />
+        </button>
+      </div>
+    );
+
+    let preview: ReactNode;
+    switch (section) {
+      case "hero":
+        preview = (
+          <section className="hero">
+            <div className="hero-copy">
+              <div className="eyebrow">
+                <span />
+                <InlineText
+                  label="Hero eyebrow"
+                  value={content.hero.eyebrow}
+                  onChange={(value) => updateHero("eyebrow", value)}
+                />
+              </div>
+              <h1>
+                <InlineText
+                  label="Hero heading"
+                  value={content.hero.heading}
+                  onChange={(value) => updateHero("heading", value)}
+                />
+                <em>
+                  <InlineText
+                    label="Hero highlighted heading"
+                    value={content.hero.emphasis}
+                    onChange={(value) => updateHero("emphasis", value)}
+                  />
+                </em>
+              </h1>
+              <InlineText
+                label="Hero description"
+                className="site-editor-paragraph"
+                multiline
+                value={content.hero.description}
+                onChange={(value) => updateHero("description", value)}
+              />
+              <div className="button-row">
+                <button className="button primary" type="button">
+                  <InlineText
+                    label="Primary button text"
+                    value={content.hero.primaryAction}
+                    onChange={(value) => updateHero("primaryAction", value)}
+                  />
+                  <ArrowRight size={18} />
+                </button>
+                <button className="button secondary" type="button">
+                  <InlineText
+                    label="Secondary button text"
+                    value={content.hero.secondaryAction}
+                    onChange={(value) => updateHero("secondaryAction", value)}
+                  />
+                </button>
+              </div>
+            </div>
+            <div className="mascot-stage" aria-label="Hack Club Stanmore mascot">
+              <div className="pixel-grid" />
+              <img src={mascotImage} alt="Hack Club Stanmore mascot" />
+              <span className="status-chip">
+                <span /> Club is active
+              </span>
+            </div>
+          </section>
+        );
+        break;
+      case "ticker":
+        preview = (
+          <section className="ticker" aria-label="Community values">
+            {content.ticker.map((value, tickerIndex) => (
+              <Fragment key={`${value}-${tickerIndex}`}>
+                {tickerIndex > 0 && <b>+</b>}
+                <InlineText
+                  label={`Ticker value ${tickerIndex + 1}`}
+                  value={value}
+                  onChange={(nextValue) =>
+                    edit((current) => {
+                      const ticker = [...current.ticker];
+                      ticker[tickerIndex] = nextValue;
+                      return { ...current, ticker };
+                    })
+                  }
+                />
+              </Fragment>
+            ))}
+          </section>
+        );
+        break;
+      case "programme": {
+        const upcoming = schedule.filter((item) => item.status === "upcoming");
+        const previewSchedule = upcoming.length
+          ? upcoming.slice(0, 3)
+          : schedule.slice(0, 3);
+        preview = (
+          <section className="home-content-section site-editor-page-section">
+            <section className="section-heading">
+              <div>
+                <InlineText
+                  label="Programme label"
+                  className="kicker"
+                  value={content.programme.kicker}
+                  onChange={(value) =>
+                    updateSection("programme", "kicker", value)
+                  }
+                />
+                <h2>
+                  <InlineText
+                    label="Programme heading"
+                    value={content.programme.title}
+                    onChange={(value) =>
+                      updateSection("programme", "title", value)
+                    }
+                  />
+                </h2>
+              </div>
+              <span className="site-editor-preview-link">
+                <InlineText
+                  label="Programme link text"
+                  value={content.programme.linkLabel}
+                  onChange={(value) =>
+                    updateSection("programme", "linkLabel", value)
+                  }
+                />{" "}
+                <ArrowRight size={16} />
+              </span>
+            </section>
+            <div className="schedule-strip">
+              {previewSchedule.map((item) => (
+                <article className="programme-card" key={item.title}>
+                  <span className="month">{item.month}</span>
+                  <div>
+                    <p>{item.date}</p>
+                    <h3>{item.title}</h3>
+                    <span>{item.description}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+        break;
+      }
+      case "stats":
+        preview = (
+          <section className="stats home-content-section">
+            {content.stats.map((stat, statIndex) => (
+              <div key={`${stat.label}-${statIndex}`}>
+                <strong>
+                  <InlineText
+                    label={`Statistic ${statIndex + 1} value`}
+                    value={stat.value}
+                    onChange={(value) =>
+                      edit((current) => {
+                        const stats = [...current.stats];
+                        stats[statIndex] = { ...stats[statIndex], value };
+                        return { ...current, stats };
+                      })
+                    }
+                  />
+                </strong>
+                <InlineText
+                  label={`Statistic ${statIndex + 1} caption`}
+                  value={stat.label}
+                  onChange={(value) =>
+                    edit((current) => {
+                      const stats = [...current.stats];
+                      stats[statIndex] = { ...stats[statIndex], label: value };
+                      return { ...current, stats };
+                    })
+                  }
+                />
+              </div>
+            ))}
+          </section>
+        );
+        break;
+      case "projects":
+        preview = (
+          <section className="home-content-section">
+            <section className="section-heading projects-heading">
+              <div>
+                <InlineText
+                  label="Projects label"
+                  className="kicker"
+                  value={content.projects.kicker}
+                  onChange={(value) => updateSection("projects", "kicker", value)}
+                />
+                <h2>
+                  <InlineText
+                    label="Projects heading"
+                    value={content.projects.title}
+                    onChange={(value) => updateSection("projects", "title", value)}
+                  />
+                </h2>
+              </div>
+              <span className="site-editor-preview-link">
+                <InlineText
+                  label="Projects link text"
+                  value={content.projects.linkLabel}
+                  onChange={(value) =>
+                    updateSection("projects", "linkLabel", value)
+                  }
+                />{" "}
+                <ArrowRight size={16} />
+              </span>
+            </section>
+            <div className="project-grid">
+              {projects.slice(0, 3).map((project) => (
+                <article className="project-card" key={project.title}>
+                  <img src={project.image} alt="" />
+                  <div>
+                    <span>{project.category}</span>
+                    <h3>{project.title}</h3>
+                    <p>by {project.creator}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+        break;
+      case "cta":
+        preview = (
+          <section className="cta home-content-section">
+            <div>
+              <InlineText
+                label="Callout label"
+                className="kicker"
+                value={content.cta.kicker}
+                onChange={(value) => updateSection("cta", "kicker", value)}
+              />
+              <h2>
+                <InlineText
+                  label="Callout heading"
+                  value={content.cta.title}
+                  onChange={(value) => updateSection("cta", "title", value)}
+                />
+              </h2>
+            </div>
+            <div>
+              <InlineText
+                label="Callout description"
+                className="site-editor-paragraph"
+                multiline
+                value={content.cta.description}
+                onChange={(value) => updateSection("cta", "description", value)}
+              />
+              <button className="button light" type="button">
+                <InlineText
+                  label="Callout button text"
+                  value={content.cta.buttonLabel}
+                  onChange={(value) => updateSection("cta", "buttonLabel", value)}
+                />{" "}
+                <ArrowRight size={18} />
+              </button>
+            </div>
+          </section>
+        );
+        break;
+    }
+
+    return (
+      <div
+        key={section}
+        className={`site-editor-block ${draggedSection === section ? "dragging" : ""}`}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          if (draggedSection) moveSection(draggedSection, index);
+          setDraggedSection(null);
+        }}
+      >
+        {controls}
+        {preview}
+      </div>
+    );
   }
 
+  if (loading) {
+    return (
+      <p className="admin-loading" role="status">
+        Loading homepage editor…
+      </p>
+    );
+  }
+
+  const orderedPreview: ReactNode[] = [];
+  let pageGroup: ReactNode[] = [];
+  let pageGroupIndex = 0;
+  const flushPageGroup = () => {
+    if (pageGroup.length === 0) return;
+    orderedPreview.push(
+      <div className="page page-wide site-editor-page" key={`page-${pageGroupIndex}`}>
+        {pageGroup}
+      </div>,
+    );
+    pageGroup = [];
+    pageGroupIndex += 1;
+  };
+  content.sectionOrder.forEach((section, index) => {
+    const block = renderEditorSection(section, index);
+    if (section === "hero" || section === "ticker") {
+      flushPageGroup();
+      orderedPreview.push(block);
+    } else {
+      pageGroup.push(block);
+    }
+  });
+  flushPageGroup();
+
   return (
-    <div className="admin-panel-stack">
-      <div className="admin-panel-intro">
+    <div className="admin-panel-stack site-editor">
+      <div className="admin-panel-intro site-editor-intro">
         <div>
-          <span className="kicker">SITE EDITOR</span>
-          <h2>Homepage</h2>
-          <p>Edit the front page copy and arrange its sections. Save a draft or publish when ready.</p>
+          <span className="kicker">VISUAL SITE EDITOR</span>
+          <h2>Edit your homepage</h2>
+          <p>Click text on the page to change it. Drag a section handle to move it.</p>
         </div>
         <span className={`save-state ${dirty ? "unsaved" : ""}`}>
           {dirty ? "Unsaved changes" : "All changes saved"}
         </span>
       </div>
 
+      <div className="site-editor-toolbar">
+        <div>
+          <b>Page preview</b>
+          <span>Changes here are private until you publish.</span>
+        </div>
+        <div className="site-editor-viewport" aria-label="Preview size">
+          <button
+            type="button"
+            className={viewport === "desktop" ? "active" : ""}
+            onClick={() => setViewport("desktop")}
+          >
+            Desktop
+          </button>
+          <button
+            type="button"
+            className={viewport === "mobile" ? "active" : ""}
+            onClick={() => setViewport("mobile")}
+          >
+            Mobile
+          </button>
+        </div>
+      </div>
+
       {error && <div className="form-error" role="alert">{error}</div>}
       {notice && <div className="success-note" role="status">{notice}</div>}
 
-      <div className="cms-card">
-        <h3>Hero</h3>
-        <div className="cms-field-grid">
-          <label>
-            Eyebrow
-            <input
-              value={content.hero.eyebrow}
-              onChange={(event) => updateHero("eyebrow", event.target.value)}
-            />
-          </label>
-          <label>
-            Main heading
-            <input
-              value={content.hero.heading}
-              onChange={(event) => updateHero("heading", event.target.value)}
-            />
-          </label>
-          <label>
-            Highlighted heading
-            <input
-              value={content.hero.emphasis}
-              onChange={(event) => updateHero("emphasis", event.target.value)}
-            />
-          </label>
-          <label>
-            Description
-            <textarea
-              rows={3}
-              value={content.hero.description}
-              onChange={(event) => updateHero("description", event.target.value)}
-            />
-          </label>
-          <label>
-            Primary button
-            <input
-              value={content.hero.primaryAction}
-              onChange={(event) => updateHero("primaryAction", event.target.value)}
-            />
-          </label>
-          <label>
-            Secondary button
-            <input
-              value={content.hero.secondaryAction}
-              onChange={(event) => updateHero("secondaryAction", event.target.value)}
-            />
-          </label>
-        </div>
-      </div>
-
-      <div className="cms-card">
-        <h3>Moving sections</h3>
-        <p>Drag sections into a new position, or use the arrow buttons.</p>
-        <div className="section-order-list">
-          {content.sectionOrder.map((section, index) => (
-            <div
-              className={`section-order-item ${draggedSection === section ? "dragging" : ""}`}
-              key={section}
-              draggable
-              onDragStart={() => setDraggedSection(section)}
-              onDragEnd={() => setDraggedSection(null)}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={() => {
-                if (draggedSection) moveSection(draggedSection, index);
-                setDraggedSection(null);
-              }}
-            >
-              <GripVertical aria-hidden="true" />
-              <span>{sectionLabels[section]}</span>
-              <div>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${sectionLabels[section]} up`}
-                  disabled={index === 0}
-                  onClick={() => moveSection(section, index - 1)}
-                >
-                  <ArrowUp size={16} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Move ${sectionLabels[section]} down`}
-                  disabled={index === content.sectionOrder.length - 1}
-                  onClick={() => moveSection(section, index + 1)}
-                >
-                  <ArrowDown size={16} />
-                </button>
-              </div>
+      <div className={`site-editor-viewport-frame ${viewport}`}>
+        <div className="site-editor-preview">
+          <header className="header">
+            <div className="nav-shell">
+              <span className="brand">
+                <img src={shortLogoImage} alt="Hack Club Stanmore" />
+              </span>
+              <nav className="nav-links" aria-label="Website preview navigation">
+                <span>Schedule</span>
+                <span>Projects</span>
+                <span>About</span>
+                <span>Member login</span>
+                <span className="nav-join">Join the club</span>
+              </nav>
+              <span className="header-actions" />
             </div>
-          ))}
+          </header>
+          {orderedPreview}
         </div>
       </div>
 
-      <div className="cms-card">
-        <h3>Community ticker</h3>
-        <div className="cms-field-grid">
-          {content.ticker.map((value, index) => (
-            <label key={index}>
-              Value {index + 1}
-              <input
-                value={value}
-                onChange={(event) =>
-                  edit((current) => {
-                    const ticker = [...current.ticker];
-                    ticker[index] = event.target.value;
-                    return { ...current, ticker };
-                  })
-                }
-              />
-            </label>
-          ))}
+      <div className="site-editor-footer">
+        <div>
+          <span className={`save-state ${dirty ? "unsaved" : ""}`}>
+            {dirty ? "Unsaved changes" : "Ready to publish"}
+          </span>
+          <small>Save a draft to keep editing later without changing the live site.</small>
         </div>
-      </div>
-
-      <div className="cms-card">
-        <h3>Community stats</h3>
-        <div className="cms-field-grid">
-          {content.stats.map((stat, index) => (
-            <div className="cms-stat-fields" key={index}>
-              <label>
-                Number or highlight
-                <input
-                  value={stat.value}
-                  onChange={(event) =>
-                    edit((current) => {
-                      const stats = [...current.stats];
-                      stats[index] = { ...stats[index], value: event.target.value };
-                      return { ...current, stats };
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Caption
-                <input
-                  value={stat.label}
-                  onChange={(event) =>
-                    edit((current) => {
-                      const stats = [...current.stats];
-                      stats[index] = { ...stats[index], label: event.target.value };
-                      return { ...current, stats };
-                    })
-                  }
-                />
-              </label>
-            </div>
-          ))}
+        <div className="cms-actions">
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => void saveDraft()}
+            disabled={saving}
+          >
+            <Save size={16} /> {saving ? "Saving…" : "Save draft"}
+          </button>
+          <button
+            className="button primary"
+            type="button"
+            onClick={() => void publish()}
+            disabled={saving}
+          >
+            <Send size={16} /> {saving ? "Publishing…" : "Publish to website"}
+          </button>
         </div>
-      </div>
-
-      <div className="cms-card">
-        <h3>Section copy</h3>
-        <div className="cms-field-grid">
-          <label>
-            Programme label
-            <input
-              value={content.programme.kicker}
-              onChange={(event) =>
-                updateSection("programme", "kicker", event.target.value)
-              }
-            />
-          </label>
-          <label>
-            Programme heading
-            <input
-              value={content.programme.title}
-              onChange={(event) =>
-                updateSection("programme", "title", event.target.value)
-              }
-            />
-          </label>
-          <label>
-            Programme link
-            <input
-              value={content.programme.linkLabel}
-              onChange={(event) =>
-                updateSection("programme", "linkLabel", event.target.value)
-              }
-            />
-          </label>
-          <label>
-            Projects label
-            <input
-              value={content.projects.kicker}
-              onChange={(event) =>
-                updateSection("projects", "kicker", event.target.value)
-              }
-            />
-          </label>
-          <label>
-            Projects heading
-            <input
-              value={content.projects.title}
-              onChange={(event) =>
-                updateSection("projects", "title", event.target.value)
-              }
-            />
-          </label>
-          <label>
-            Projects link
-            <input
-              value={content.projects.linkLabel}
-              onChange={(event) =>
-                updateSection("projects", "linkLabel", event.target.value)
-              }
-            />
-          </label>
-          <label>
-            Callout label
-            <input
-              value={content.cta.kicker}
-              onChange={(event) =>
-                updateSection("cta", "kicker", event.target.value)
-              }
-            />
-          </label>
-          <label>
-            Callout heading
-            <input
-              value={content.cta.title}
-              onChange={(event) => updateSection("cta", "title", event.target.value)}
-            />
-          </label>
-          <label>
-            Callout description
-            <textarea
-              rows={3}
-              value={content.cta.description}
-              onChange={(event) =>
-                updateSection("cta", "description", event.target.value)
-              }
-            />
-          </label>
-          <label>
-            Callout button
-            <input
-              value={content.cta.buttonLabel}
-              onChange={(event) =>
-                updateSection("cta", "buttonLabel", event.target.value)
-              }
-            />
-          </label>
-        </div>
-      </div>
-
-      <div className="cms-actions">
-        <button className="button secondary" onClick={saveDraft} disabled={saving}>
-          <Save size={16} /> {saving ? "Saving…" : "Save draft"}
-        </button>
-        <button className="button primary" onClick={publish} disabled={saving}>
-          <Send size={16} /> {saving ? "Publishing…" : "Publish changes"}
-        </button>
       </div>
     </div>
   );

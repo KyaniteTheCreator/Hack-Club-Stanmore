@@ -26,9 +26,26 @@ describe("normalizeHomeContent", () => {
       emphasis: "together.",
     });
     expect(result.sectionOrder).toEqual([
+      "hero",
+      "ticker",
       "projects",
       "programme",
       "stats",
+      "cta",
+    ]);
+  });
+
+  it("adds the movable hero and ticker before a pre-existing saved section order", () => {
+    const result = normalizeHomeContent({
+      sectionOrder: ["stats", "programme", "projects", "cta"],
+    });
+
+    expect(result.sectionOrder).toEqual([
+      "hero",
+      "ticker",
+      "stats",
+      "programme",
+      "projects",
       "cta",
     ]);
   });

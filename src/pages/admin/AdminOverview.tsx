@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -7,16 +8,22 @@ import {
   Users,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import type { AdminPanelSettings } from "../../data/adminPanelSettings";
+import type { AdminSectionId, OverviewCardId } from "../../data/adminPanelSettings";
 
-type AdminPanelId =
-  | "content"
-  | "schedules"
-  | "projects"
-  | "applications"
-  | "leaderboard";
+type AdminPanelId = Exclude<AdminSectionId, "overview" | "leaderboard" | "users" | "settings">;
 
 interface OverviewProps {
   onNavigate: (panel: AdminPanelId) => void;
+  settings: Pick<
+    AdminPanelSettings,
+    | "dashboardTitle"
+    | "overviewSubtitle"
+    | "showOverviewStats"
+    | "showQuickActions"
+    | "overviewCards"
+    | "quickActions"
+  >;
 }
 
 interface Counts {
@@ -31,7 +38,20 @@ const initialCounts: Counts = {
   schedules: null,
 };
 
-export function AdminOverview({ onNavigate }: OverviewProps) {
+const overviewCardIcons: Record<OverviewCardId, ReactNode> = {
+  applications: <Users size={16} />,
+  projects: <Code2 size={16} />,
+  schedules: <CalendarDays size={16} />,
+};
+
+const quickActionIcons = {
+  content: <FileText />,
+  schedules: <CalendarDays />,
+  projects: <Code2 />,
+  applications: <Users />,
+};
+
+export function AdminOverview({ onNavigate, settings }: OverviewProps) {
   const [counts, setCounts] = useState(initialCounts);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -91,57 +111,48 @@ export function AdminOverview({ onNavigate }: OverviewProps) {
       <div className="admin-panel-intro">
         <div>
           <span className="kicker">YOUR WORKSPACE</span>
-          <h2>Overview</h2>
-          <p>Manage the site, review submissions, and keep the club moving.</p>
+          <h2>{settings.dashboardTitle}</h2>
+          <p>{settings.overviewSubtitle}</p>
         </div>
       </div>
       {error && <div className="form-error" role="alert">{error}</div>}
-      <div className="admin-stats">
-        <article>
-          <span><Users size={16} /> Joining applications</span>
-          <strong>{loading ? "…" : counts.applications ?? "—"}</strong>
-          <small>All submissions</small>
-        </article>
-        <article>
-          <span><Code2 size={16} /> Project submissions</span>
-          <strong>{loading ? "…" : counts.projects ?? "—"}</strong>
-          <small>Waiting for review</small>
-        </article>
-        <article>
-          <span><CalendarDays size={16} /> Schedule drafts</span>
-          <strong>{loading ? "…" : counts.schedules ?? "—"}</strong>
-          <small>Not published yet</small>
-        </article>
-      </div>
-
-      <div className="admin-section-heading">
-        <div>
-          <span className="kicker">QUICK ACTIONS</span>
-          <h3>Pick up where you left off</h3>
+      {settings.showOverviewStats && (
+        <div className="admin-stats">
+          {settings.overviewCards.map((card) => (
+            <article key={card.id}>
+              <span>{overviewCardIcons[card.id]} {card.label}</span>
+              <strong>{loading ? "…" : counts[card.id] ?? "—"}</strong>
+              <small>{card.caption}</small>
+            </article>
+          ))}
         </div>
-      </div>
-      <div className="admin-quick-grid">
-        <button onClick={() => onNavigate("content")}>
-          <FileText />
-          <span><b>Edit homepage</b><small>Update text and rearrange sections</small></span>
-          <ArrowRight />
-        </button>
-        <button onClick={() => onNavigate("schedules")}>
-          <CalendarDays />
-          <span><b>Manage schedule</b><small>Create and publish club sessions</small></span>
-          <ArrowRight />
-        </button>
-        <button onClick={() => onNavigate("projects")}>
-          <Code2 />
-          <span><b>Review projects</b><small>Approve work for the gallery</small></span>
-          <ArrowRight />
-        </button>
-        <button onClick={() => onNavigate("applications")}>
-          <Users />
-          <span><b>Review applications</b><small>Follow up with new members</small></span>
-          <ArrowRight />
-        </button>
-      </div>
+      )}
+
+      {settings.showQuickActions && (
+        <>
+          <div className="admin-section-heading">
+            <div>
+              <span className="kicker">QUICK ACTIONS</span>
+              <h3>Pick up where you left off</h3>
+            </div>
+          </div>
+          <div className="admin-quick-grid">
+            {settings.quickActions.map((action) => (
+              <button
+                key={action.id}
+                onClick={() => onNavigate(action.id)}
+              >
+                {quickActionIcons[action.id]}
+                <span>
+                  <b>{action.label}</b>
+                  <small>{action.description}</small>
+                </span>
+                <ArrowRight />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

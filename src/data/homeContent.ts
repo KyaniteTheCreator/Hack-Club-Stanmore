@@ -1,4 +1,6 @@
 export const homeSectionIds = [
+  "hero",
+  "ticker",
   "programme",
   "stats",
   "projects",
@@ -118,7 +120,19 @@ function normalizeOrder(value: unknown): HomeSectionId[] {
           homeSectionIds.includes(id as HomeSectionId),
       )
     : [];
-  return [...new Set(order), ...homeSectionIds.filter((id) => !order.includes(id))];
+  const uniqueOrder = [...new Set(order)];
+  const newlyMovableSections = (["hero", "ticker"] as const).filter(
+    (id) => !uniqueOrder.includes(id),
+  );
+  const includedSections = new Set<HomeSectionId>([
+    ...newlyMovableSections,
+    ...uniqueOrder,
+  ]);
+  return [
+    ...newlyMovableSections,
+    ...uniqueOrder,
+    ...homeSectionIds.filter((id) => !includedSections.has(id)),
+  ];
 }
 
 export function normalizeHomeContent(value: unknown): HomeContent {

@@ -15,6 +15,7 @@ import {
   ProjectSubmissionPage,
 } from "../pages/FormsPages";
 import { HomePage } from "../pages/HomePage";
+import { MemberAccountPage } from "../pages/MemberAccountPage";
 import { ProjectDetailPage, ProjectsPage } from "../pages/ProjectsPage";
 import { ScheduleDetailPage, SchedulePage } from "../pages/SchedulePage";
 
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/schedule/:slug" element={<ScheduleDetailPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/projects/:slug" element={<ProjectDetailPage />} />
+        <Route path="/account" element={<MemberAccountPage />} />
         <Route path="/submit-project" element={<ProjectSubmissionPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/about" element={<AboutPage />} />

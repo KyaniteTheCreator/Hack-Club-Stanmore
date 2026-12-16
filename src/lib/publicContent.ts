@@ -24,6 +24,7 @@ export interface PublicProject {
   creator: string;
   category: string;
   image: string;
+  additionalImages?: string[];
   description?: string;
 }
 
@@ -82,7 +83,9 @@ async function fetchProjects(): Promise<PublicProject[]> {
 
   const { data, error } = await supabase
     .from("published_projects")
-    .select("title, creator_name, description, technologies, cover_image_url")
+    .select(
+      "title, creator_name, description, technologies, cover_image_url, additional_images",
+    )
     .order("published_at", { ascending: false });
   if (error) throw error;
   if (!data?.length) return featuredProjects;
@@ -94,6 +97,7 @@ async function fetchProjects(): Promise<PublicProject[]> {
       description: string;
       technologies: string | null;
       cover_image_url: string | null;
+      additional_images: unknown;
     }) => ({
       title: project.title,
       creator: project.creator_name,
@@ -101,6 +105,11 @@ async function fetchProjects(): Promise<PublicProject[]> {
       image:
         project.cover_image_url ||
         featuredProjects[0].image,
+      additionalImages: Array.isArray(project.additional_images)
+        ? project.additional_images.filter(
+            (image): image is string => typeof image === "string",
+          )
+        : [],
       description: project.description,
     }),
   );

@@ -55,6 +55,48 @@ export function HomePage() {
   const previewSchedule = upcoming.length ? upcoming.slice(0, 3) : schedule.slice(0, 3);
 
   const sections: Record<HomeSectionId, ReactNode> = {
+    hero: (
+      <section className="hero" key="hero">
+        <div className="hero-copy">
+          <div className="eyebrow">
+            <span /> {content.hero.eyebrow}
+          </div>
+          <h1>
+            {content.hero.heading} <em>{content.hero.emphasis}</em>
+          </h1>
+          <p>{content.hero.description}</p>
+          <div className="button-row">
+            <Link className="button primary" to="/join">
+              {content.hero.primaryAction} <ArrowRight size={18} />
+            </Link>
+            <Link className="button secondary" to="/schedule">
+              {content.hero.secondaryAction}
+            </Link>
+          </div>
+        </div>
+
+        <div className="mascot-stage" aria-label="Hack Club Stanmore mascot">
+          <div className="pixel-grid" />
+          <img
+            src={mascotImage}
+            alt="Hack Club Stanmore mascot coding on a laptop"
+          />
+          <span className="status-chip">
+            <span /> Club is active
+          </span>
+        </div>
+      </section>
+    ),
+    ticker: (
+      <section className="ticker" aria-label="Community values" key="ticker">
+        {content.ticker.map((value, index) => (
+          <Fragment key={`${value}-${index}`}>
+            {index > 0 && <b>+</b>}
+            <span>{value}</span>
+          </Fragment>
+        ))}
+      </section>
+    ),
     programme: (
       <section key="programme" className="home-content-section">
         <section className="section-heading">
@@ -135,53 +177,29 @@ export function HomePage() {
     ),
   };
 
+  const orderedSections: ReactNode[] = [];
+  let pageSections: ReactNode[] = [];
+  const flushPageSections = () => {
+    if (pageSections.length) {
+      orderedSections.push(
+        <Page wide key={`page-${orderedSections.length}`}>
+          {pageSections}
+        </Page>,
+      );
+      pageSections = [];
+    }
+  };
+  for (const section of content.sectionOrder) {
+    if (section === "hero" || section === "ticker") {
+      flushPageSections();
+      orderedSections.push(sections[section]);
+    } else {
+      pageSections.push(sections[section]);
+    }
+  }
+  flushPageSections();
+
   return (
-    <>
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="eyebrow">
-            <span /> {content.hero.eyebrow}
-          </div>
-          <h1>
-            {content.hero.heading} <em>{content.hero.emphasis}</em>
-          </h1>
-          <p>{content.hero.description}</p>
-          <div className="button-row">
-            <Link className="button primary" to="/join">
-              {content.hero.primaryAction} <ArrowRight size={18} />
-            </Link>
-            <Link className="button secondary" to="/schedule">
-              {content.hero.secondaryAction}
-            </Link>
-          </div>
-        </div>
-
-        <div className="mascot-stage" aria-label="Hack Club Stanmore mascot">
-          <div className="pixel-grid" />
-          <img
-            src={mascotImage}
-            alt="Hack Club Stanmore mascot coding on a laptop"
-          />
-          <span className="status-chip">
-            <span /> Club is active
-          </span>
-        </div>
-      </section>
-
-      <section className="ticker" aria-label="Community values">
-        {content.ticker.map((value, index) => (
-          <Fragment key={`${value}-${index}`}>
-            {index > 0 && <b>+</b>}
-            <span>{value}</span>
-          </Fragment>
-        ))}
-      </section>
-
-      <Page wide>
-        {content.sectionOrder.map((section) => (
-          <Fragment key={section}>{sections[section]}</Fragment>
-        ))}
-      </Page>
-    </>
+    <div className="homepage-preview-flow">{orderedSections}</div>
   );
 }

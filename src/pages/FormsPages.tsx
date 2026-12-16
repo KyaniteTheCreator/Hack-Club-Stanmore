@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Page } from "../components/ui/Page";
 import { submitForm } from "../lib/forms";
 
@@ -108,83 +108,18 @@ export function JoinPage() {
 }
 
 export function ProjectSubmissionPage() {
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-
-    const form = new FormData(event.currentTarget);
-    try {
-      await submitForm(
-        "project_submissions",
-        Object.fromEntries(form.entries()),
-      );
-      setSent(true);
-    } catch (submissionError) {
-      setError(
-        submissionError instanceof Error
-          ? submissionError.message === "Service not configured"
-            ? "Project submissions need Supabase configuration before they can be sent."
-            : submissionError.message
-          : "Submission failed.",
-      );
-    }
-  }
-
   return (
     <Page>
-      <div className="form-layout">
-        <div className="form-intro">
-          <span className="kicker">SHIP A PROJECT</span>
-          <h1>Show us what you made.</h1>
-          <p>
-            Public submissions are reviewed before appearing in the gallery.
-          </p>
-        </div>
-
-        {sent ? (
-          <div className="success compact">
-            <Check />
-            <h2>Project submitted.</h2>
-            <p>The review queue has your submission.</p>
-          </div>
-        ) : (
-          <form className="form-card" onSubmit={handleSubmit}>
-            <label>
-              Project name
-              <input name="project_name" required />
-            </label>
-            <label>
-              Creator name
-              <input name="creator_name" required />
-            </label>
-            <label>
-              Description
-              <textarea name="description" required rows={5} />
-            </label>
-            <label>
-              Technologies
-              <input
-                name="technologies"
-                placeholder="React, Python, Arduino…"
-              />
-            </label>
-            <label>
-              GitHub URL
-              <input name="github_url" type="url" />
-            </label>
-            <label>
-              Live URL
-              <input name="live_url" type="url" />
-            </label>
-            {error && <div className="form-error">{error}</div>}
-            <button className="button primary">
-              Submit for review <ArrowRight size={18} />
-            </button>
-          </form>
-        )}
+      <div className="page-hero">
+        <span className="kicker">SHIP A PROJECT</span>
+        <h1>Show us what you made.</h1>
+        <p>
+          Sign in to submit a project, track its review, and manage its details
+          and photos.
+        </p>
+        <Link className="button primary" to="/account">
+          Go to member account <ArrowRight size={18} />
+        </Link>
       </div>
     </Page>
   );
