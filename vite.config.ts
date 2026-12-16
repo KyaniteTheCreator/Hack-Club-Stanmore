@@ -6,6 +6,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     base: env.VITE_BASE_PATH || "/",
-    server: { host: "0.0.0.0" },
+    server: { host: "0.0.0.0", port: 51783, strictPort: true },
   };
 });

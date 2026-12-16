@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { MailPlus, Save, Shield, UserRound, UserRoundX } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { edgeFunctionErrorMessage } from "../../lib/edgeFunctionErrors";
 
 type SiteRole = "member" | "editor" | "administrator";
 
@@ -68,11 +69,7 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
       );
       setError("");
     } catch (loadError: unknown) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Unable to load users. Deploy the manage-users Edge Function first.",
-      );
+      setError(await edgeFunctionErrorMessage(loadError, "manage-users"));
     } finally {
       setLoading(false);
     }
@@ -120,9 +117,7 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
           : `${user.email} has been updated.`,
       );
     } catch (saveError: unknown) {
-      setError(
-        saveError instanceof Error ? saveError.message : "Unable to update user.",
-      );
+      setError(await edgeFunctionErrorMessage(saveError, "manage-users"));
     } finally {
       setSavingId(null);
     }
@@ -154,11 +149,7 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
       );
       await loadUsers();
     } catch (inviteError: unknown) {
-      setError(
-        inviteError instanceof Error
-          ? inviteError.message
-          : "Unable to invite this user.",
-      );
+      setError(await edgeFunctionErrorMessage(inviteError, "manage-users"));
     } finally {
       setInviting(false);
     }

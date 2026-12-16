@@ -9,6 +9,53 @@ export const homeSectionIds = [
 
 export type HomeSectionId = (typeof homeSectionIds)[number];
 
+export interface HomeElementOffset {
+  x: number;
+  y: number;
+}
+
+export interface ResponsiveHomeElementOffset {
+  desktop: HomeElementOffset;
+  mobile: HomeElementOffset;
+}
+
+export interface HomeCanvasPosition {
+  x: number;
+  y: number;
+}
+
+interface CustomHomeElementBase {
+  id: string;
+  position: {
+    desktop: HomeCanvasPosition;
+    mobile: HomeCanvasPosition;
+  };
+}
+
+export interface CustomTextElement extends CustomHomeElementBase {
+  type: "text";
+  text: string;
+}
+
+export interface CustomImageElement extends CustomHomeElementBase {
+  type: "image";
+  src: string;
+  alt: string;
+  width: number;
+  storagePath?: string;
+}
+
+export interface CustomButtonElement extends CustomHomeElementBase {
+  type: "button";
+  text: string;
+  href: string;
+}
+
+export type CustomHomeElement =
+  | CustomTextElement
+  | CustomImageElement
+  | CustomButtonElement;
+
 export interface HomeContent {
   hero: {
     eyebrow: string;
@@ -40,6 +87,8 @@ export interface HomeContent {
     buttonLabel: string;
   };
   sectionOrder: HomeSectionId[];
+  elementOffsets: Record<string, ResponsiveHomeElementOffset>;
+  customElements: CustomHomeElement[];
 }
 
 export const defaultHomeContent: HomeContent = {
@@ -77,6 +126,8 @@ export const defaultHomeContent: HomeContent = {
     buttonLabel: "Apply to join",
   },
   sectionOrder: [...homeSectionIds],
+  elementOffsets: {},
+  customElements: [],
 };
 
 function record(value: unknown): Record<string, unknown> {
@@ -87,6 +138,122 @@ function record(value: unknown): Record<string, unknown> {
 
 function text(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
+}
+
+function boundedNumber(
+  value: unknown,
+  fallback: number,
+  minimum: number,
+  maximum: number,
+): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(maximum, Math.max(minimum, value));
+}
+
+function normalizeOffset(value: unknown): HomeElementOffset {
+  const offset = record(value);
+  return {
+    x: boundedNumber(offset.x, 0, -2000, 2000),
+    y: boundedNumber(offset.y, 0, -2000, 2000),
+  };
+}
+
+function normalizeElementOffsets(
+  value: unknown,
+): Record<string, ResponsiveHomeElementOffset> {
+  const values = record(value);
+  return Object.fromEntries(
+    Object.entries(values)
+      .filter(([id]) => /^[a-z0-9._-]{1,80}$/i.test(id))
+      .slice(0, 100)
+      .map(([id, item]) => {
+        const responsive = record(item);
+        return [
+          id,
+          {
+            desktop: normalizeOffset(responsive.desktop),
+            mobile: normalizeOffset(responsive.mobile),
+          },
+        ];
+      }),
+  );
+}
+
+function safeWebUrl(value: unknown, fallback = ""): string {
+  if (typeof value !== "string") return fallback;
+  const candidate = value.trim();
+  if (candidate.startsWith("/") && !candidate.startsWith("//")) return candidate;
+  try {
+    const url = new URL(candidate);
+    return url.protocol === "https:" || url.protocol === "http:"
+      ? candidate
+      : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function normalizeCanvasPosition(value: unknown): HomeCanvasPosition {
+  const position = record(value);
+  return {
+    x: boundedNumber(position.x, 8, 0, 100),
+    y: boundedNumber(position.y, 320, 0, 20000),
+  };
+}
+
+function normalizeCustomElements(value: unknown): CustomHomeElement[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 50).flatMap((item): CustomHomeElement[] => {
+    const element = record(item);
+    const id =
+      typeof element.id === "string" && /^[a-z0-9._-]{1,80}$/i.test(element.id)
+        ? element.id
+        : "";
+    if (!id) return [];
+    const position = record(element.position);
+    const responsivePosition = {
+      desktop: normalizeCanvasPosition(position.desktop),
+      mobile: normalizeCanvasPosition(position.mobile),
+    };
+
+    if (element.type === "text" && typeof element.text === "string") {
+      return [{
+        id,
+        type: "text",
+        text: element.text.slice(0, 3000),
+        position: responsivePosition,
+      }];
+    }
+
+    if (element.type === "image") {
+      const src = safeWebUrl(element.src);
+      if (!src) return [];
+      return [{
+        id,
+        type: "image",
+        src,
+        alt: text(element.alt, "").slice(0, 300),
+        width: boundedNumber(element.width, 320, 80, 900),
+        ...(typeof element.storagePath === "string" &&
+        /^site-assets\/[a-z0-9._-]{1,120}$/i.test(element.storagePath)
+          ? { storagePath: element.storagePath }
+          : {}),
+        position: responsivePosition,
+      }];
+    }
+
+    if (element.type === "button" && typeof element.text === "string") {
+      return [{
+        id,
+        type: "button",
+        text: element.text.slice(0, 200),
+        href: safeWebUrl(element.href, "/"),
+        position: responsivePosition,
+      }];
+    }
+
+    return [];
+  });
 }
 
 function normalizeStats(value: unknown): HomeContent["stats"] {
@@ -182,5 +349,7 @@ export function normalizeHomeContent(value: unknown): HomeContent {
       buttonLabel: text(cta.buttonLabel, defaultHomeContent.cta.buttonLabel),
     },
     sectionOrder: normalizeOrder(content.sectionOrder),
+    elementOffsets: normalizeElementOffsets(content.elementOffsets),
+    customElements: normalizeCustomElements(content.customElements),
   };
 }

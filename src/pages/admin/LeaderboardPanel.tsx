@@ -161,7 +161,15 @@ export function LeaderboardPanel() {
           <h2>Leaderboard</h2>
           <p>
             Edit member rankings, then save a draft or publish them to the
-            public page. Hackatime syncing is not configured.
+            public page. Set up personal tracking with the{" "}
+            <a
+              href="https://hackatime.hackclub.com/docs/editors/vs-code"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Hackatime VS Code guide
+            </a>
+            ; it does not automatically sync this leaderboard.
           </p>
         </div>
         <span className={`save-state ${dirty ? "unsaved" : ""}`}>

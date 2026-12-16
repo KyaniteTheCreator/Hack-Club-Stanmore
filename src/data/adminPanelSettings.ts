@@ -1,6 +1,7 @@
 export const adminSectionIds = [
   "overview",
   "content",
+  "resources",
   "schedules",
   "projects",
   "applications",
@@ -11,7 +12,7 @@ export const adminSectionIds = [
 
 export type AdminSectionId = (typeof adminSectionIds)[number];
 export type OverviewCardId = "applications" | "projects" | "schedules";
-export type QuickActionId = "content" | "schedules" | "projects" | "applications";
+export type QuickActionId = "content" | "resources" | "schedules" | "projects" | "applications";
 
 export interface OverviewCardSetting {
   id: OverviewCardId;
@@ -50,6 +51,11 @@ export const defaultQuickActions: QuickActionSetting[] = [
     description: "Update text and rearrange sections",
   },
   {
+    id: "resources",
+    label: "Edit member resources",
+    description: "Add, update, and publish useful links",
+  },
+  {
     id: "schedules",
     label: "Manage schedule",
     description: "Create and publish club sessions",
@@ -74,6 +80,7 @@ export const defaultAdminPanelSettings: AdminPanelSettings = {
   navigationLabels: {
     overview: "Overview",
     content: "Site editor",
+    resources: "Member resources",
     schedules: "Schedules",
     projects: "Projects",
     applications: "Applications",

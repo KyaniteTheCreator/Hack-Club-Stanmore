@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import {
   ArrowRight,
+  BookOpen,
   CalendarDays,
   Code2,
   FileText,
@@ -46,6 +47,7 @@ const overviewCardIcons: Record<OverviewCardId, ReactNode> = {
 
 const quickActionIcons = {
   content: <FileText />,
+  resources: <BookOpen />,
   schedules: <CalendarDays />,
   projects: <Code2 />,
   applications: <Users />,

@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
+import { PixelCursor } from "../components/ui/PixelCursor";
 import { ScrollTop } from "../components/layout/ScrollTop";
 import { AdminPage } from "../pages/AdminPage";
 import {
@@ -25,6 +26,7 @@ export default function App() {
 
   return (
     <>
+      <PixelCursor />
       <ScrollTop />
       {!isAdminRoute && <Header />}
       <Routes>

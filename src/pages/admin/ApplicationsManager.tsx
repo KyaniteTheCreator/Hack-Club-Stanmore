@@ -10,6 +10,8 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { edgeFunctionErrorMessage } from "../../lib/edgeFunctionErrors";
+import { errorMessage } from "../../lib/errorMessage";
 
 type ApplicationStatus = "pending" | "reviewing" | "accepted" | "rejected";
 type ApplicationFilter = "open" | "all" | ApplicationStatus;
@@ -99,11 +101,7 @@ export function ApplicationsManager({
       setApplications((data ?? []) as Application[]);
       setError("");
     } catch (loadError: unknown) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Unable to load applications.",
-      );
+      setError(errorMessage(loadError, "Unable to load applications."));
     } finally {
       setLoading(false);
     }
@@ -131,11 +129,7 @@ export function ApplicationsManager({
         setNotes(data ?? []);
       } catch (notesError: unknown) {
         if (active) {
-          setError(
-            notesError instanceof Error
-              ? notesError.message
-              : "Unable to load private notes.",
-          );
+          setError(errorMessage(notesError, "Unable to load private notes."));
         }
       }
     })();
@@ -163,11 +157,7 @@ export function ApplicationsManager({
         await sendDecisionEmail(id, status);
       }
     } catch (updateError: unknown) {
-      setError(
-        updateError instanceof Error
-          ? updateError.message
-          : "Unable to update application status.",
-      );
+      setError(errorMessage(updateError, "Unable to update application status."));
     }
   }
 
@@ -188,11 +178,10 @@ export function ApplicationsManager({
       setNotice("Decision email sent.");
     } catch (emailError: unknown) {
       setError(
-        `Application status was saved, but the decision email failed: ${
-          emailError instanceof Error
-            ? emailError.message
-            : "Unable to send email."
-        }`,
+        `Application status was saved, but the decision email failed: ${await edgeFunctionErrorMessage(
+          emailError,
+          "send-review-notification",
+        )}`,
       );
     } finally {
       setSendingEmailId(null);
@@ -218,9 +207,7 @@ export function ApplicationsManager({
       );
     } catch (updateError: unknown) {
       setError(
-        updateError instanceof Error
-          ? updateError.message
-          : "Unable to update the applicant's club role.",
+        errorMessage(updateError, "Unable to update the applicant's club role."),
       );
     } finally {
       setSavingRoleId(null);
@@ -283,11 +270,7 @@ export function ApplicationsManager({
       setEditingApplication(null);
       setEditForm(null);
     } catch (updateError: unknown) {
-      setError(
-        updateError instanceof Error
-          ? updateError.message
-          : "Unable to update application details.",
-      );
+      setError(errorMessage(updateError, "Unable to update application details."));
     } finally {
       setSavingEdit(false);
     }
@@ -312,11 +295,7 @@ export function ApplicationsManager({
       setNoteText("");
       setError("");
     } catch (insertError: unknown) {
-      setError(
-        insertError instanceof Error
-          ? insertError.message
-          : "Unable to save private note.",
-      );
+      setError(errorMessage(insertError, "Unable to save private note."));
     } finally {
       setSavingNote(false);
     }

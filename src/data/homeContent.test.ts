@@ -49,4 +49,41 @@ describe("normalizeHomeContent", () => {
       "cta",
     ]);
   });
+
+  it("normalizes freeform item positions, content, and safe links", () => {
+    const result = normalizeHomeContent({
+      elementOffsets: {
+        "hero.heading": {
+          desktop: { x: 120, y: -40 },
+          mobile: { x: 12, y: 30 },
+        },
+        ignored: { desktop: { x: "large", y: 0 } },
+      },
+      customElements: [
+        {
+          id: "custom-text",
+          type: "text",
+          text: "Welcome",
+          position: { desktop: { x: 220, y: 480 } },
+        },
+        {
+          id: "unsafe-link",
+          type: "button",
+          text: "Bad URL",
+          href: "javascript:alert(1)",
+          position: {},
+        },
+        { id: "bad-image", type: "image", src: "javascript:alert(1)" },
+      ],
+    });
+
+    expect(result.elementOffsets["hero.heading"]).toEqual({
+      desktop: { x: 120, y: -40 },
+      mobile: { x: 12, y: 30 },
+    });
+    expect(result.customElements).toEqual([
+      expect.objectContaining({ id: "custom-text", text: "Welcome" }),
+      expect.objectContaining({ id: "unsafe-link", href: "/" }),
+    ]);
+  });
 });

@@ -52,6 +52,8 @@ describe("normalizeAdminPanelSettings", () => {
       label: "New applicants",
       description: "Check new applications",
     });
-    expect(settings.quickActions).toHaveLength(4);
+    expect(settings.quickActions).toHaveLength(
+      defaultAdminPanelSettings.quickActions.length,
+    );
   });
 });

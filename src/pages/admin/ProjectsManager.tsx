@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { edgeFunctionErrorMessage } from "../../lib/edgeFunctionErrors";
 
 type ReviewStatus = "pending" | "approved" | "rejected" | "archived";
 
@@ -135,11 +136,7 @@ export function ProjectsManager({
       if (data?.error) throw new Error(data.error);
       setOwners(data?.users ?? []);
     } catch (loadError: unknown) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Unable to load account list for project ownership.",
-      );
+      setError(await edgeFunctionErrorMessage(loadError, "manage-users"));
     }
   }
 
@@ -405,11 +402,10 @@ export function ProjectsManager({
       setNotice("Decision email sent.");
     } catch (emailError: unknown) {
       setError(
-        `Project status was saved, but the decision email failed: ${
-          emailError instanceof Error
-            ? emailError.message
-            : "Unable to send email."
-        }`,
+        `Project status was saved, but the decision email failed: ${await edgeFunctionErrorMessage(
+          emailError,
+          "send-review-notification",
+        )}`,
       );
     } finally {
       setSavingId(null);

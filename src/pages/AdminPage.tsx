@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowUpRight,
+  ArrowLeft,
+  BookOpen,
   CalendarDays,
   Code2,
   FileText,
@@ -31,12 +33,14 @@ import { ApplicationsManager } from "./admin/ApplicationsManager";
 import { HomeContentEditor } from "./admin/HomeContentEditor";
 import { LeaderboardPanel } from "./admin/LeaderboardPanel";
 import { ProjectsManager } from "./admin/ProjectsManager";
+import { ResourcesManager } from "./admin/ResourcesManager";
 import { ScheduleManager } from "./admin/ScheduleManager";
 import { UsersManager } from "./admin/UsersManager";
 
 const adminPanelIcons = {
   overview: <LayoutDashboard />,
   content: <FileText />,
+  resources: <BookOpen />,
   schedules: <CalendarDays />,
   projects: <Code2 />,
   applications: <Users />,
@@ -190,7 +194,7 @@ export function AdminPage() {
   const visibleSectionIds = new Set<string>(
     accessRole === "administrator"
       ? adminSectionIds
-      : ["overview", "schedules", "projects", "applications"],
+      : ["overview", "resources", "schedules", "projects", "applications"],
   );
   const adminPanels = settings.navigationOrder
     .filter((id) => visibleSectionIds.has(id))
@@ -298,6 +302,15 @@ export function AdminPage() {
     );
   }
 
+  if (panel === "content") {
+    return (
+      <HomeContentEditor
+        onDone={() => setPanel("overview")}
+        onNavigateToPanel={setPanel}
+      />
+    );
+  }
+
   return (
     <Page wide className="admin-page">
       <div className="admin-shell cms-shell">
@@ -333,6 +346,15 @@ export function AdminPage() {
         </aside>
         <section className="admin-main">
           <header className="admin-topbar">
+            {panel !== "overview" && (
+              <button
+                type="button"
+                className="admin-back-button"
+                onClick={() => setPanel("overview")}
+              >
+                <ArrowLeft size={16} /> Dashboard
+              </button>
+            )}
             <span><span className="live-dot" /> Workspace connected</span>
             <button
               className="icon-button admin-theme-toggle"
@@ -352,13 +374,13 @@ export function AdminPage() {
               settings={settings}
             />
           )}
-          {panel === "content" && <HomeContentEditor />}
           {panel === "schedules" && (
             <ScheduleManager userId={session.user.id} />
           )}
           {panel === "projects" && (
             <ProjectsManager canAssignOwners={accessRole === "administrator"} />
           )}
+          {panel === "resources" && <ResourcesManager />}
           {panel === "applications" && (
             <ApplicationsManager
               userId={session.user.id}
