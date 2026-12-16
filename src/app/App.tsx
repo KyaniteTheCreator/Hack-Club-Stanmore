@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { ScrollTop } from "../components/layout/ScrollTop";
@@ -19,10 +19,13 @@ import { ProjectDetailPage, ProjectsPage } from "../pages/ProjectsPage";
 import { ScheduleDetailPage, SchedulePage } from "../pages/SchedulePage";
 
 export default function App() {
+  const { pathname } = useLocation();
+  const isAdminRoute = pathname === "/admin";
+
   return (
     <>
       <ScrollTop />
-      <Header />
+      {!isAdminRoute && <Header />}
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/schedule" element={<SchedulePage />} />
@@ -39,7 +42,7 @@ export default function App() {
         <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <Footer />
+      {!isAdminRoute && <Footer />}
     </>
   );
 }

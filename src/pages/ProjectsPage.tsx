@@ -1,10 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Page } from "../components/ui/Page";
-import { createSlug, featuredProjects } from "../data/community";
+import { createSlug } from "../data/community";
+import { projectPath, usePublishedProjects } from "../lib/publicContent";
 
 export function ProjectsPage() {
-  const galleryProjects = [...featuredProjects, ...featuredProjects];
+  const galleryProjects = usePublishedProjects();
 
   return (
     <Page>
@@ -26,7 +27,7 @@ export function ProjectsPage() {
         {galleryProjects.map((project, index) => (
           <Link
             className="project-card"
-            to={`/projects/${createSlug(project.title)}`}
+            to={projectPath(project)}
             key={`${project.title}-${index}`}
           >
             <img src={project.image} alt="" />
@@ -44,7 +45,8 @@ export function ProjectsPage() {
 
 export function ProjectDetailPage() {
   const { slug } = useParams();
-  const project = featuredProjects.find(
+  const projects = usePublishedProjects();
+  const project = projects.find(
     (item) => createSlug(item.title) === slug,
   );
 
@@ -67,7 +69,7 @@ export function ProjectDetailPage() {
       <div className="page-hero">
         <span className="kicker">{project.category}</span>
         <h1>{project.title}</h1>
-        <p>Created by {project.creator}.</p>
+        <p>{project.description || `Created by ${project.creator}.`}</p>
       </div>
       <div className="project-detail">
         <img src={project.image} alt="" />

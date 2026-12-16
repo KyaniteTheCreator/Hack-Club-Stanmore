@@ -2,16 +2,10 @@ import { Code2, Trophy } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Page } from "../components/ui/Page";
-import { supabaseConfigured } from "../lib/supabase";
+import { usePublishedLeaderboard } from "../lib/publicContent";
 
 export function LeaderboardPage() {
-  const rows = [
-    ["1", "Maya K.", "38.4h", "12"],
-    ["2", "Theo A.", "31.7h", "9"],
-    ["3", "Zara M.", "29.2h", "8"],
-    ["4", "Sam R.", "24.6h", "7"],
-    ["5", "Noor H.", "21.1h", "6"],
-  ];
+  const { entries, isPublished } = usePublishedLeaderboard();
 
   return (
     <Page>
@@ -19,15 +13,14 @@ export function LeaderboardPage() {
         <span className="kicker">COMMUNITY RANKINGS</span>
         <h1>Leaderboard.</h1>
         <p>
-          Weekly activity across the club. Connect Hackatime to populate real
-          results.
+          Weekly activity across the club, published by the admin team.
         </p>
       </div>
 
-      {!supabaseConfigured && (
+      {!isPublished && (
         <div className="setup-note">
-          Hackatime is awaiting integration configuration. The table below is a
-          layout preview, not live member data.
+          This is preview data until an administrator publishes leaderboard
+          entries. Hackatime syncing is not configured.
         </div>
       )}
 
@@ -38,12 +31,12 @@ export function LeaderboardPage() {
           <span>Hours</span>
           <span>Projects</span>
         </div>
-        {rows.map((row) => (
-          <div className="leaderboard-row" key={row[1]}>
-            <strong>{row[0]}</strong>
-            <b>{row[1]}</b>
-            <span>{row[2]}</span>
-            <span>{row[3]}</span>
+        {entries.map((entry, index) => (
+          <div className="leaderboard-row" key={`${entry.name}-${index}`}>
+            <strong>{index + 1}</strong>
+            <b>{entry.name}</b>
+            <span>{entry.hours}</span>
+            <span>{entry.projects}</span>
           </div>
         ))}
       </div>

@@ -2,10 +2,12 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Page } from "../components/ui/Page";
-import { createSlug, scheduleEntries } from "../data/community";
+import { createSlug } from "../data/community";
+import { usePublishedSchedule } from "../lib/publicContent";
 
 export function SchedulePage() {
   const [filter, setFilter] = useState<"all" | "upcoming" | "completed">("all");
+  const scheduleEntries = usePublishedSchedule();
   const visibleEntries = scheduleEntries.filter(
     (entry) => filter === "all" || entry.status === filter,
   );
@@ -70,6 +72,7 @@ export function SchedulePage() {
 
 export function ScheduleDetailPage() {
   const { slug } = useParams();
+  const scheduleEntries = usePublishedSchedule();
   const entry = scheduleEntries.find((item) => createSlug(item.title) === slug);
 
   if (!entry) {

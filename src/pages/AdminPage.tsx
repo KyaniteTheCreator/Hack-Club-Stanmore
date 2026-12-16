@@ -1,8 +1,41 @@
 import { FormEvent, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { CalendarDays, Code2, LogOut, Trophy, Users } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  Code2,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Trophy,
+  Users,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 import { Page } from "../components/ui/Page";
 import { supabase } from "../lib/supabase";
+import { AdminOverview } from "./admin/AdminOverview";
+import { ApplicationsManager } from "./admin/ApplicationsManager";
+import { HomeContentEditor } from "./admin/HomeContentEditor";
+import { LeaderboardPanel } from "./admin/LeaderboardPanel";
+import { ProjectsManager } from "./admin/ProjectsManager";
+import { ScheduleManager } from "./admin/ScheduleManager";
+
+type AdminPanelId =
+  | "overview"
+  | "content"
+  | "schedules"
+  | "projects"
+  | "applications"
+  | "leaderboard";
+
+const adminPanels = [
+  { id: "overview", label: "Overview", icon: <LayoutDashboard /> },
+  { id: "content", label: "Site editor", icon: <FileText /> },
+  { id: "schedules", label: "Schedules", icon: <CalendarDays /> },
+  { id: "projects", label: "Projects", icon: <Code2 /> },
+  { id: "applications", label: "Applications", icon: <Users /> },
+  { id: "leaderboard", label: "Leaderboard", icon: <Trophy /> },
+] as const;
 
 export function AdminPage() {
   const [session, setSession] = useState<Session | null>(null);
@@ -12,7 +45,7 @@ export function AdminPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [panel, setPanel] = useState("Overview");
+  const [panel, setPanel] = useState<AdminPanelId>("overview");
 
   useEffect(() => {
     if (!supabase) {
@@ -192,51 +225,59 @@ export function AdminPage() {
   }
 
   return (
-    <Page wide>
-      <div className="admin-shell">
-        <aside>
-          <b>HCS / CMS</b>
-          {[
-            ["Overview", <CalendarDays key="overview" />],
-            ["Schedules", <CalendarDays key="schedules" />],
-            ["Projects", <Code2 key="projects" />],
-            ["Applications", <Users key="applications" />],
-            ["Leaderboard", <Trophy key="leaderboard" />],
-          ].map(([name, icon]) => (
-            <button
-              key={String(name)}
-              className={panel === name ? "active" : ""}
-              onClick={() => setPanel(String(name))}
-            >
-              {icon}
-              {name}
+    <Page wide className="admin-page">
+      <div className="admin-shell cms-shell">
+        <aside className="admin-sidebar">
+          <Link className="admin-brand" to="/">
+            <span>HCS</span>
+            <small>CONTROL ROOM</small>
+          </Link>
+          <nav aria-label="Admin sections">
+            {adminPanels.map((item) => (
+              <button
+                key={item.id}
+                className={panel === item.id ? "active" : ""}
+                onClick={() => setPanel(item.id)}
+              >
+                {item.icon}
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <div className="admin-sidebar-footer">
+            <div className="admin-user">
+              <span>{session.user.email?.slice(0, 1).toUpperCase() ?? "A"}</span>
+              <div>
+                <b>Administrator</b>
+                <small>{session.user.email}</small>
+              </div>
+            </div>
+            <button className="admin-logout" onClick={logout}>
+              <LogOut size={16} /> Sign out
             </button>
-          ))}
+          </div>
         </aside>
-        <section>
-          <span className="kicker">DASHBOARD</span>
-          <h1>{panel}</h1>
-          <div className="admin-stats">
-            <article>
-              <span>Joining applications</span>
-              <strong>—</strong>
-              <small>Supabase required</small>
-            </article>
-            <article>
-              <span>Project submissions</span>
-              <strong>—</strong>
-              <small>Supabase required</small>
-            </article>
-            <article>
-              <span>Schedule drafts</span>
-              <strong>—</strong>
-              <small>Supabase required</small>
-            </article>
-          </div>
-          <div className="setup-note">
-            This dashboard uses Supabase sessions and requires database
-            migrations and role policies. Counts are not fabricated.
-          </div>
+        <section className="admin-main">
+          <header className="admin-topbar">
+            <span><span className="live-dot" /> Workspace connected</span>
+            <Link to="/">
+              View website <ArrowUpRight size={16} />
+            </Link>
+          </header>
+          {panel === "overview" && (
+            <AdminOverview
+              onNavigate={(nextPanel) => setPanel(nextPanel)}
+            />
+          )}
+          {panel === "content" && <HomeContentEditor />}
+          {panel === "schedules" && (
+            <ScheduleManager userId={session.user.id} />
+          )}
+          {panel === "projects" && <ProjectsManager />}
+          {panel === "applications" && (
+            <ApplicationsManager userId={session.user.id} />
+          )}
+          {panel === "leaderboard" && <LeaderboardPanel />}
         </section>
       </div>
     </Page>
