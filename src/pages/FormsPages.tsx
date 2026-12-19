@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Page } from "../components/ui/Page";
 import { submitForm } from "../lib/forms";
 
@@ -102,24 +102,6 @@ export function JoinPage() {
             <ArrowRight size={18} />
           </button>
         </form>
-      </div>
-    </Page>
-  );
-}
-
-export function ProjectSubmissionPage() {
-  return (
-    <Page>
-      <div className="page-hero">
-        <span className="kicker">SHIP A PROJECT</span>
-        <h1>Show us what you made.</h1>
-        <p>
-          Sign in to submit a project, track its review, and manage its details
-          and photos.
-        </p>
-        <Link className="button primary" to="/account">
-          Go to member account <ArrowRight size={18} />
-        </Link>
       </div>
     </Page>
   );

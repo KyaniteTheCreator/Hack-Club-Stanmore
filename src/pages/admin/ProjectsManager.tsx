@@ -10,7 +10,6 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import { edgeFunctionErrorMessage } from "../../lib/edgeFunctionErrors";
 
 type ReviewStatus = "pending" | "approved" | "rejected" | "archived";
 
@@ -52,28 +51,13 @@ const maxImageSize = 5 * 1024 * 1024;
 const projectSubmissionFields =
   "id, owner_id, project_name, creator_name, description, cover_image_url, additional_images, video_urls, technologies, github_url, live_url, review_status, submitted_at";
 
-interface ProjectOwner {
-  id: string;
-  email: string;
-  real_name: string;
-}
-
-interface OwnerListResponse {
-  users?: ProjectOwner[];
-  error?: string;
-}
-
 function normalizeImageUrls(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
 }
 
-export function ProjectsManager({
-  canAssignOwners,
-}: {
-  canAssignOwners: boolean;
-}) {
+export function ProjectsManager() {
   const [submissions, setSubmissions] = useState<ProjectSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -84,7 +68,6 @@ export function ProjectsManager({
   const [editForm, setEditForm] = useState<ProjectEditForm | null>(null);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
-  const [owners, setOwners] = useState<ProjectOwner[]>([]);
 
   async function loadSubmissions() {
     if (!supabase) {
@@ -119,26 +102,8 @@ export function ProjectsManager({
   }
 
   useEffect(() => {
-    void (async () => {
-      await loadSubmissions();
-      if (canAssignOwners) await loadOwners();
-    })();
-  }, [canAssignOwners]);
-
-  async function loadOwners() {
-    if (!supabase) return;
-    try {
-      const { data, error: invokeError } =
-        await supabase.functions.invoke<OwnerListResponse>("manage-users", {
-          body: { action: "list" },
-        });
-      if (invokeError) throw invokeError;
-      if (data?.error) throw new Error(data.error);
-      setOwners(data?.users ?? []);
-    } catch (loadError: unknown) {
-      setError(await edgeFunctionErrorMessage(loadError, "manage-users"));
-    }
-  }
+    void loadSubmissions();
+  }, []);
 
   function startEditing(submission: ProjectSubmission) {
     setEditingId(submission.id);
@@ -373,7 +338,7 @@ export function ProjectsManager({
           item.id === submission.id ? { ...item, review_status: status } : item,
         ),
       );
-      await sendDecisionEmail(submission.id, status);
+      setNotice("Project status updated.");
     } catch (reviewError: unknown) {
       setError(
         reviewError instanceof Error
@@ -385,32 +350,6 @@ export function ProjectsManager({
     }
   }
 
-  async function sendDecisionEmail(
-    id: string,
-    status: "approved" | "rejected",
-  ) {
-    if (!supabase) return;
-    setSavingId(id);
-    setError("");
-    setNotice("");
-    try {
-      const { error: emailError } =
-        await supabase.functions.invoke("send-review-notification", {
-          body: { kind: "project", id, status },
-        });
-      if (emailError) throw emailError;
-      setNotice("Decision email sent.");
-    } catch (emailError: unknown) {
-      setError(
-        `Project status was saved, but the decision email failed: ${await edgeFunctionErrorMessage(
-          emailError,
-          "send-review-notification",
-        )}`,
-      );
-    } finally {
-      setSavingId(null);
-    }
-  }
 
   const visibleSubmissions =
     filter === "all"
@@ -512,24 +451,6 @@ export function ProjectsManager({
                       required
                     />
                   </label>
-                  {canAssignOwners && (
-                    <label>
-                      Link owner account
-                      <select
-                        value={editForm.owner_id}
-                        onChange={(event) =>
-                          setEditForm({ ...editForm, owner_id: event.target.value })
-                        }
-                      >
-                        <option value="">No linked account</option>
-                        {owners.map((owner) => (
-                          <option key={owner.id} value={owner.id}>
-                            {owner.real_name || owner.email} ({owner.email})
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
                   <label className="project-edit-wide">
                     Description
                     <textarea
@@ -742,26 +663,6 @@ export function ProjectsManager({
                         onClick={() => review(submission, "rejected")}
                       >
                         <X size={15} /> Reject
-                      </button>
-                    )}
-                    {(submission.review_status === "approved" ||
-                      submission.review_status === "rejected") && (
-                      <button
-                        className="button secondary compact-button"
-                        type="button"
-                        disabled={savingId === submission.id}
-                        onClick={() =>
-                          void sendDecisionEmail(
-                            submission.id,
-                            submission.review_status === "approved"
-                              ? "approved"
-                              : "rejected",
-                          )
-                        }
-                      >
-                        {savingId === submission.id
-                          ? "Sending…"
-                          : "Resend decision email"}
                       </button>
                     )}
                   </div>

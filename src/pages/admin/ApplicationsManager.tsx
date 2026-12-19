@@ -4,13 +4,11 @@ import {
   ChevronDown,
   Clock3,
   MessageSquare,
-  Mail,
   Pencil,
   Save,
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import { edgeFunctionErrorMessage } from "../../lib/edgeFunctionErrors";
 import { errorMessage } from "../../lib/errorMessage";
 
 type ApplicationStatus = "pending" | "reviewing" | "accepted" | "rejected";
@@ -80,7 +78,6 @@ export function ApplicationsManager({
   const [editForm, setEditForm] = useState<ApplicationEditForm | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
-  const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
 
   async function loadApplications() {
     if (!supabase) {
@@ -153,40 +150,12 @@ export function ApplicationsManager({
       );
       setError("");
       setNotice("");
-      if (status === "accepted" || status === "rejected") {
-        await sendDecisionEmail(id, status);
-      }
+      setNotice("Application status updated.");
     } catch (updateError: unknown) {
       setError(errorMessage(updateError, "Unable to update application status."));
     }
   }
 
-  async function sendDecisionEmail(
-    id: string,
-    status: "accepted" | "rejected",
-  ) {
-    if (!supabase) return;
-    setSendingEmailId(id);
-    setError("");
-    setNotice("");
-    try {
-      const { error: emailError } =
-        await supabase.functions.invoke("send-review-notification", {
-          body: { kind: "application", id, status },
-        });
-      if (emailError) throw emailError;
-      setNotice("Decision email sent.");
-    } catch (emailError: unknown) {
-      setError(
-        `Application status was saved, but the decision email failed: ${await edgeFunctionErrorMessage(
-          emailError,
-          "send-review-notification",
-        )}`,
-      );
-    } finally {
-      setSendingEmailId(null);
-    }
-  }
 
   async function changeClubRole(id: string, clubRole: string | null) {
     if (!supabase) return;
@@ -355,11 +324,6 @@ export function ApplicationsManager({
         <div className="admin-record-list">
           {visibleApplications.map((application) => {
             const expanded = openApplication === application.id;
-            const decisionStatus =
-              application.status === "accepted" ||
-              application.status === "rejected"
-                ? application.status
-                : null;
             return (
               <article className="admin-record-card" key={application.id}>
                 <div className="admin-record-topline">
@@ -562,24 +526,6 @@ export function ApplicationsManager({
                         >
                           <MessageSquare size={15} /> Notes
                           <ChevronDown size={15} />
-                        </button>
-                      )}
-                      {decisionStatus && (
-                        <button
-                          className="button secondary compact-button"
-                          type="button"
-                          disabled={sendingEmailId === application.id}
-                          onClick={() =>
-                            void sendDecisionEmail(
-                              application.id,
-                              decisionStatus,
-                            )
-                          }
-                        >
-                          <Mail size={15} />
-                          {sendingEmailId === application.id
-                            ? "Sending…"
-                            : "Resend email"}
                         </button>
                       )}
                     </div>
