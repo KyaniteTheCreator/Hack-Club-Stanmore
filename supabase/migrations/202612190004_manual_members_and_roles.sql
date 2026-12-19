@@ -1,12 +1,12 @@
+alter table public.joining_applications
+  drop constraint if exists joining_applications_club_role_check;
+
 update public.joining_applications
 set club_role = case club_role
   when 'Organizer' then 'Admin'
   when 'Project Lead' then 'Member'
 end
 where club_role in ('Organizer', 'Project Lead');
-
-alter table public.joining_applications
-  drop constraint if exists joining_applications_club_role_check;
 
 alter table public.joining_applications
   add constraint joining_applications_club_role_check
