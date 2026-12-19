@@ -6,6 +6,7 @@ import {
   MessageSquare,
   Pencil,
   Save,
+  Trash2,
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
@@ -78,6 +79,7 @@ export function ApplicationsManager({
   const [editForm, setEditForm] = useState<ApplicationEditForm | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [savingRoleId, setSavingRoleId] = useState<string | null>(null);
+  const [deletingApplicationId, setDeletingApplicationId] = useState<string | null>(null);
 
   async function loadApplications() {
     if (!supabase) {
@@ -153,6 +155,51 @@ export function ApplicationsManager({
       setNotice("Application status updated.");
     } catch (updateError: unknown) {
       setError(errorMessage(updateError, "Unable to update application status."));
+    }
+  }
+
+  async function deleteApplication(application: Application) {
+    if (
+      !supabase ||
+      deletingApplicationId ||
+      !window.confirm(
+        `Permanently delete ${application.applicant_name}'s application and its private notes?`,
+      )
+    ) {
+      return;
+    }
+
+    setDeletingApplicationId(application.id);
+    setError("");
+    setNotice("");
+    try {
+      const { data, error: deleteError } = await supabase
+        .from("joining_applications")
+        .delete()
+        .eq("id", application.id)
+        .select("id")
+        .maybeSingle();
+      if (deleteError) throw deleteError;
+      if (!data) {
+        throw new Error("The application was not found or you do not have permission to delete it.");
+      }
+
+      setApplications((current) =>
+        current.filter((item) => item.id !== application.id),
+      );
+      if (openApplication === application.id) {
+        setOpenApplication(null);
+        setNotes([]);
+      }
+      if (editingApplication === application.id) {
+        setEditingApplication(null);
+        setEditForm(null);
+      }
+      setNotice(`Deleted ${application.applicant_name}'s application.`);
+    } catch (deleteError: unknown) {
+      setError(errorMessage(deleteError, "Unable to delete this application."));
+    } finally {
+      setDeletingApplicationId(null);
     }
   }
 
@@ -526,6 +573,19 @@ export function ApplicationsManager({
                         >
                           <MessageSquare size={15} /> Notes
                           <ChevronDown size={15} />
+                        </button>
+                      )}
+                      {canManageNotes && (
+                        <button
+                          className="button danger compact-button"
+                          type="button"
+                          disabled={deletingApplicationId !== null}
+                          onClick={() => void deleteApplication(application)}
+                        >
+                          <Trash2 size={15} />
+                          {deletingApplicationId === application.id
+                            ? "Deleting…"
+                            : "Delete"}
                         </button>
                       )}
                     </div>

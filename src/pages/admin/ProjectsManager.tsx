@@ -10,12 +10,12 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { errorMessage } from "../../lib/errorMessage";
 
 type ReviewStatus = "pending" | "approved" | "rejected" | "archived";
 
 interface ProjectSubmission {
   id: string;
-  owner_id: string | null;
   project_name: string;
   creator_name: string;
   description: string;
@@ -30,7 +30,6 @@ interface ProjectSubmission {
 }
 
 interface ProjectEditForm {
-  owner_id: string;
   project_name: string;
   creator_name: string;
   description: string;
@@ -49,7 +48,7 @@ const allowedImageTypes = new Set([
 ]);
 const maxImageSize = 5 * 1024 * 1024;
 const projectSubmissionFields =
-  "id, owner_id, project_name, creator_name, description, cover_image_url, additional_images, video_urls, technologies, github_url, live_url, review_status, submitted_at";
+  "id, project_name, creator_name, description, cover_image_url, additional_images, video_urls, technologies, github_url, live_url, review_status, submitted_at";
 
 function normalizeImageUrls(value: unknown): string[] {
   return Array.isArray(value)
@@ -91,11 +90,7 @@ export function ProjectsManager() {
       );
       setError("");
     } catch (loadError: unknown) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Unable to load project submissions.",
-      );
+      setError(errorMessage(loadError, "Unable to load project submissions."));
     } finally {
       setLoading(false);
     }
@@ -108,7 +103,6 @@ export function ProjectsManager() {
   function startEditing(submission: ProjectSubmission) {
     setEditingId(submission.id);
     setEditForm({
-      owner_id: submission.owner_id ?? "",
       project_name: submission.project_name,
       creator_name: submission.creator_name,
       description: submission.description,
@@ -202,7 +196,6 @@ export function ProjectsManager() {
       }
 
       const values = {
-        owner_id: editForm.owner_id || null,
         project_name: editForm.project_name.trim(),
         creator_name: editForm.creator_name.trim(),
         description: editForm.description.trim(),
@@ -270,10 +263,7 @@ export function ProjectsManager() {
       setEditingId(null);
       setEditForm(null);
     } catch (saveError: unknown) {
-      let message =
-        saveError instanceof Error
-          ? saveError.message
-          : "Unable to save project details.";
+      let message = errorMessage(saveError, "Unable to save project details.");
       if (!submissionSaved && uploadedPaths.length) {
         const { error: cleanupError } = await supabase.storage
           .from("project-images")
@@ -340,11 +330,7 @@ export function ProjectsManager() {
       );
       setNotice("Project status updated.");
     } catch (reviewError: unknown) {
-      setError(
-        reviewError instanceof Error
-          ? reviewError.message
-          : "Unable to update this project.",
-      );
+      setError(errorMessage(reviewError, "Unable to update this project."));
     } finally {
       setSavingId(null);
     }

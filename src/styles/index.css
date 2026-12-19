@@ -927,6 +927,15 @@ kbd {
   font-size: 0.78rem;
   font-weight: 800;
 }
+.search-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.search-label svg {
+  flex: 0 0 auto;
+  color: var(--red);
+}
 .field-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1327,7 +1336,7 @@ kbd {
 .resource-edit-form .cms-card-heading {
   justify-content: space-between;
 }
-.resource-publish-toggle {
+.cms-field-grid label.resource-publish-toggle {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1335,9 +1344,14 @@ kbd {
   color: var(--muted);
   font-size: 0.8rem;
 }
-.resource-publish-toggle input {
-  width: 17px;
-  min-height: 17px;
+.cms-field-grid .resource-publish-toggle input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  border-radius: 3px;
   accent-color: var(--red);
 }
 .resource-form-actions {

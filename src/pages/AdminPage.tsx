@@ -372,7 +372,9 @@ export function AdminPage() {
           {panel === "applications" && (
             <ApplicationsManager
               userId={session.user.id}
-              canManageNotes={accessRole === "administrator"}
+              canManageNotes={
+                accessRole === "administrator" || accessRole === "owner"
+              }
             />
           )}
           {panel === "leaderboard" && <LeaderboardPanel />}
