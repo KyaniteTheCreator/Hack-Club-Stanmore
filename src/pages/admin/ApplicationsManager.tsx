@@ -4,7 +4,6 @@ import {
   ChevronDown,
   Clock3,
   MessageSquare,
-  Mail,
   Pencil,
   Save,
   X,
@@ -325,11 +324,6 @@ export function ApplicationsManager({
         <div className="admin-record-list">
           {visibleApplications.map((application) => {
             const expanded = openApplication === application.id;
-            const decisionStatus =
-              application.status === "accepted" ||
-              application.status === "rejected"
-                ? application.status
-                : null;
             return (
               <article className="admin-record-card" key={application.id}>
                 <div className="admin-record-topline">

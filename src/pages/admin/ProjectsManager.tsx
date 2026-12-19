@@ -57,11 +57,7 @@ function normalizeImageUrls(value: unknown): string[] {
     : [];
 }
 
-export function ProjectsManager({
-  canAssignOwners,
-}: {
-  canAssignOwners: boolean;
-}) {
+export function ProjectsManager() {
   const [submissions, setSubmissions] = useState<ProjectSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);

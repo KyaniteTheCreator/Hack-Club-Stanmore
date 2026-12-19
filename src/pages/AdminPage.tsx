@@ -366,7 +366,7 @@ export function AdminPage() {
             <ScheduleManager userId={session.user.id} />
           )}
           {panel === "projects" && (
-            <ProjectsManager canAssignOwners={accessRole === "administrator"} />
+            <ProjectsManager />
           )}
           {panel === "resources" && <ResourcesManager />}
           {panel === "applications" && (

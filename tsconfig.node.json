@@ -4,6 +4,7 @@
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "noUnusedLocals": true,
     "noEmit": true
   },
   "include": ["vite.config.ts"]

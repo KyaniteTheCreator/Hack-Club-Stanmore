@@ -7,7 +7,6 @@ import { AdminPage } from "../pages/AdminPage";
 import {
   AboutPage,
   LeaderboardPage,
-  ResourcesPage,
   SponsorsPage,
 } from "../pages/CommunityPages";
 import {

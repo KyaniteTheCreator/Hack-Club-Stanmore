@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { ArrowRight, ExternalLink, LockKeyhole } from "lucide-react";
+import { ExternalLink, LockKeyhole } from "lucide-react";
 import { Page } from "../components/ui/Page";
 import { supabase } from "../lib/supabase";
 
