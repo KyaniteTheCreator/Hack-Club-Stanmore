@@ -124,6 +124,7 @@ drop policy if exists "public insert project submission" on public.project_submi
 drop policy if exists "members create own project submissions" on public.project_submissions;
 drop policy if exists "members read own project submissions" on public.project_submissions;
 drop policy if exists "members update own project submissions" on public.project_submissions;
+drop policy if exists "applicants read own applications" on public.joining_applications;
 
 drop policy if exists "public announcements" on public.announcements;
 create policy "public published announcements"
