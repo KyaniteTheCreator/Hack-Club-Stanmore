@@ -70,9 +70,9 @@ p {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  width: 40px;
-  margin-left: 24px;
+  gap: 12px;
+  width: auto;
+  margin-left: 0;
 }
 .mobile-menu-button {
   display: none;
@@ -91,7 +91,8 @@ p {
   height: 78px;
   margin: auto;
   display: grid;
-  grid-template-columns: 1fr auto 64px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: clamp(24px, 3.2vw, 48px);
   align-items: center;
 }
 .brand {
@@ -99,7 +100,6 @@ p {
   align-items: center;
   gap: 10px;
   justify-self: start;
-  transform: translateX(-1cm);
   font-size: 1rem;
   letter-spacing: 0.015em;
 }
@@ -114,15 +114,35 @@ p {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: clamp(22px, 2.4vw, 36px);
   font-size: 0.9rem;
   font-weight: 800;
 }
 .nav-links > a {
+  position: relative;
   padding: 0;
+  transition:
+    color 180ms ease,
+    filter 180ms ease;
 }
 .nav-links > a:not(.nav-join):hover {
   color: var(--red);
+}
+.nav-links > a:not(.nav-join)::after {
+  position: absolute;
+  right: 0;
+  bottom: -7px;
+  left: 0;
+  height: 2px;
+  background: var(--red);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease;
+}
+.nav-links > a:not(.nav-join):hover::after,
+.nav-links > a:not(.nav-join):focus-visible::after {
+  transform: scaleX(1);
 }
 .nav-join {
   height: 44px;
@@ -134,10 +154,21 @@ p {
   min-width: 145px;
   border: 1px solid var(--ink);
   border-radius: 999px;
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
 }
 .nav-join:hover {
   background: var(--ink);
   color: var(--bg);
+  transform: translateY(-2px);
+}
+.nav-join svg {
+  transition: transform 180ms ease;
+}
+.nav-join:hover svg {
+  transform: translateX(3px);
 }
 .icon-button {
   width: 40px;
@@ -148,6 +179,15 @@ p {
   border-radius: 50%;
   background: var(--paper);
   color: var(--ink);
+  transition:
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+.icon-button:hover {
+  border-color: var(--red);
+  color: var(--red);
+  transform: translateY(-2px);
 }
 .visual-editor-history-button:disabled {
   cursor: not-allowed;
@@ -501,6 +541,13 @@ kbd {
   aspect-ratio: 1.25;
   object-fit: cover;
   filter: saturate(0.75);
+  transition:
+    filter 400ms ease,
+    transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.project-card:hover img {
+  filter: saturate(1);
+  transform: scale(1.035);
 }
 .project-card div {
   padding: 18px;
@@ -1856,6 +1903,9 @@ kbd {
 .pixel-cursor {
   display: none;
 }
+.pixel-cursor-aura {
+  display: none;
+}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html,
   body,
@@ -1871,8 +1921,47 @@ kbd {
     height: 36px;
     display: block;
     pointer-events: none;
+    opacity: 0;
     transform: translate3d(-100px, -100px, 0);
     will-change: transform;
+    transition: opacity 120ms ease;
+  }
+  .pixel-cursor.is-visible {
+    opacity: 1;
+  }
+  .pixel-cursor-aura {
+    position: fixed;
+    z-index: 1;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      300px circle at var(--pointer-x, -100px) var(--pointer-y, -100px),
+      color-mix(in srgb, var(--red) 12%, transparent),
+      transparent 72%
+    );
+    mix-blend-mode: screen;
+    transition: opacity 280ms ease;
+  }
+  .pixel-cursor-aura.is-active {
+    opacity: 0.8;
+  }
+  .pixel-cursor::before {
+    position: absolute;
+    inset: -5px;
+    border: 1px solid color-mix(in srgb, var(--red) 65%, transparent);
+    border-radius: 50%;
+    content: "";
+    opacity: 0;
+    transform: scale(0.62);
+    transition:
+      opacity 180ms ease,
+      transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pixel-cursor.is-interactive::before {
+    opacity: 0.8;
+    transform: scale(1);
   }
   .pixel-cursor svg {
     position: relative;
@@ -1884,6 +1973,9 @@ kbd {
     transform-origin: 28% 22%;
     animation: pixel-cursor-idle 1.8s steps(2, end) infinite;
     filter: drop-shadow(2px 3px 0 #0008);
+    transition:
+      filter 180ms ease,
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .pixel-cursor-hand {
     fill: #fff;
@@ -1907,13 +1999,16 @@ kbd {
     shape-rendering: crispEdges;
   }
   .pixel-cursor.is-interactive svg {
-    filter: drop-shadow(2px 3px 0 #ec3750);
+    animation: none;
+    transform: scale(1.12) rotate(5deg);
+    filter: drop-shadow(2px 3px 0 #ec3750) drop-shadow(0 0 8px #ec375099);
   }
   .pixel-cursor.is-clicking svg {
     transform: scale(0.82) rotate(-8deg);
     animation: none;
   }
   .pixel-cursor.is-text svg {
+    animation: none;
     transform: rotate(-12deg);
   }
   .pixel-cursor.is-scrolling svg {
@@ -1930,6 +2025,9 @@ kbd {
   }
   .pixel-cursor.is-clicking .pixel-cursor-ripple {
     animation: pixel-cursor-click 280ms ease-out;
+  }
+  .cursor-hovered {
+    filter: brightness(1.06) drop-shadow(0 0 7px #ec375044);
   }
 }
 .visual-editor-canvas-area.mobile-preview .visual-editor-site-preview {
@@ -3377,6 +3475,39 @@ kbd {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .nav-links > a {
+    animation: nav-link-enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .nav-links > a:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .nav-links > a:nth-child(3) {
+    animation-delay: 90ms;
+  }
+  .nav-links > a:nth-child(4) {
+    animation-delay: 135ms;
+  }
+  .nav-links > a:nth-child(5) {
+    animation-delay: 180ms;
+  }
+  .nav-links > a:nth-child(6) {
+    animation-delay: 225ms;
+  }
+  .hero-copy {
+    animation: hero-copy-enter 760ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .mascot-stage {
+    animation: hero-art-enter 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 90ms both;
+  }
+  .project-card {
+    animation: content-fade 520ms ease both;
+  }
+  .project-card:nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .project-card:nth-child(3) {
+    animation-delay: 140ms;
+  }
   .page-hero,
   .cms-card,
   .resource-admin-row {
@@ -3392,5 +3523,50 @@ kbd {
   }
   .mascot-stage img {
     animation: none;
+  }
+  .pixel-cursor,
+  .pixel-cursor-aura {
+    display: none !important;
+  }
+  .cursor-hovered {
+    filter: none;
+  }
+}
+@keyframes nav-link-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes hero-copy-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes hero-art-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes content-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
