@@ -85,11 +85,16 @@ export function SearchPage() {
       </div>
       <form className="form-card" onSubmit={submit}>
         <label>
-          Search
-          <span className="search-input">
-            <Search size={18} />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Projects, events, announcements…" />
+          <span className="search-label">
+            <Search size={17} aria-hidden="true" />
+            <span>Search</span>
           </span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Projects, events, announcements…"
+          />
         </label>
       </form>
       {searched && (
