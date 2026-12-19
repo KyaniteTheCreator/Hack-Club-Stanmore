@@ -1,1 +1,1 @@
-Hack Club Stanmore's Website
+Hack Club Stanmore's Detailed Complete Website 
