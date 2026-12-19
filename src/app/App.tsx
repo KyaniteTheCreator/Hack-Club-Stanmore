@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { PixelCursor } from "../components/ui/PixelCursor";
@@ -13,12 +13,12 @@ import {
 import {
   ContactPage,
   JoinPage,
-  ProjectSubmissionPage,
 } from "../pages/FormsPages";
 import { HomePage } from "../pages/HomePage";
-import { MemberAccountPage } from "../pages/MemberAccountPage";
 import { ProjectDetailPage, ProjectsPage } from "../pages/ProjectsPage";
 import { ScheduleDetailPage, SchedulePage } from "../pages/SchedulePage";
+import { NotFoundPage, SearchPage } from "../pages/UtilityPages";
+import { MembersHubPage } from "../pages/MembersHubPage";
 
 export default function App() {
   const { pathname } = useLocation();
@@ -35,16 +35,16 @@ export default function App() {
         <Route path="/schedule/:slug" element={<ScheduleDetailPage />} />
         <Route path="/projects" element={<ProjectsPage />} />
         <Route path="/projects/:slug" element={<ProjectDetailPage />} />
-        <Route path="/account" element={<MemberAccountPage />} />
-        <Route path="/submit-project" element={<ProjectSubmissionPage />} />
+        <Route path="/members" element={<MembersHubPage />} />
+        <Route path="/search" element={<SearchPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/join" element={<JoinPage />} />
-        <Route path="/resources" element={<ResourcesPage />} />
+        <Route path="/resources" element={<MembersHubPage />} />
         <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/admin" element={<AdminPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       {!isAdminRoute && <Footer />}
     </>

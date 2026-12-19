@@ -27,15 +27,12 @@ import {
   type AdminPanelSettings,
   type AdminSectionId,
 } from "../data/adminPanelSettings";
-import { AdminPanelEditor } from "./admin/AdminPanelEditor";
 import { AdminOverview } from "./admin/AdminOverview";
 import { ApplicationsManager } from "./admin/ApplicationsManager";
-import { HomeContentEditor } from "./admin/HomeContentEditor";
 import { LeaderboardPanel } from "./admin/LeaderboardPanel";
 import { ProjectsManager } from "./admin/ProjectsManager";
 import { ResourcesManager } from "./admin/ResourcesManager";
 import { ScheduleManager } from "./admin/ScheduleManager";
-import { UsersManager } from "./admin/UsersManager";
 
 const adminPanelIcons = {
   overview: <LayoutDashboard />,
@@ -58,7 +55,7 @@ export function AdminPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [checkingAccess, setCheckingAccess] = useState(false);
-  const [accessRole, setAccessRole] = useState<"administrator" | "editor" | null>(
+  const [accessRole, setAccessRole] = useState<"owner" | "administrator" | "editor" | null>(
     null,
   );
   const [email, setEmail] = useState("");
@@ -125,7 +122,7 @@ export function AdminPage() {
           setError(`Unable to verify administrator access: ${profileError.message}`);
           setAccessRole(null);
         } else if (
-          (profile?.role === "administrator" || profile?.role === "editor") &&
+          (profile?.role === "owner" || profile?.role === "administrator" || profile?.role === "editor") &&
           !profile.disabled
         ) {
           setError("");
@@ -153,7 +150,7 @@ export function AdminPage() {
   }, [session]);
 
   useEffect(() => {
-    if (accessRole !== "administrator") {
+    if (accessRole !== "owner" && accessRole !== "administrator") {
       if (accessRole === "editor") setSettingsReady(true);
       return;
     }
@@ -192,8 +189,8 @@ export function AdminPage() {
   }, [accessRole]);
 
   const visibleSectionIds = new Set<string>(
-    accessRole === "administrator"
-      ? adminSectionIds
+    accessRole === "owner" || accessRole === "administrator"
+      ? adminSectionIds.filter((id) => id !== "content" && id !== "users" && id !== "settings")
       : ["overview", "resources", "schedules", "projects", "applications"],
   );
   const adminPanels = settings.navigationOrder
@@ -302,15 +299,6 @@ export function AdminPage() {
     );
   }
 
-  if (panel === "content") {
-    return (
-      <HomeContentEditor
-        onDone={() => setPanel("overview")}
-        onNavigateToPanel={setPanel}
-      />
-    );
-  }
-
   return (
     <Page wide className="admin-page">
       <div className="admin-shell cms-shell">
@@ -335,7 +323,7 @@ export function AdminPage() {
             <div className="admin-user">
               <span>{session.user.email?.slice(0, 1).toUpperCase() ?? "A"}</span>
               <div>
-                <b>{accessRole === "administrator" ? "Administrator" : "Editor"}</b>
+                <b>{accessRole === "owner" ? "Owner" : accessRole === "administrator" ? "Administrator" : "Editor"}</b>
                 <small>{session.user.email}</small>
               </div>
             </div>
@@ -388,12 +376,6 @@ export function AdminPage() {
             />
           )}
           {panel === "leaderboard" && <LeaderboardPanel />}
-          {panel === "users" && (
-            <UsersManager currentUserId={session.user.id} />
-          )}
-          {panel === "settings" && (
-            <AdminPanelEditor settings={settings} onSaved={setSettings} />
-          )}
         </section>
       </div>
     </Page>

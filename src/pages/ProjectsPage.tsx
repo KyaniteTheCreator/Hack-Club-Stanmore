@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Page } from "../components/ui/Page";
 import { createSlug } from "../data/community";
@@ -15,12 +14,6 @@ export function ProjectsPage() {
         <p>
           Student work across web, games, hardware, and creative technology.
         </p>
-      </div>
-
-      <div className="button-row project-actions">
-        <Link className="button primary" to="/submit-project">
-          Submit a project <ArrowRight size={18} />
-        </Link>
       </div>
 
       <div className="project-grid large">
@@ -82,9 +75,6 @@ export function ProjectDetailPage() {
             />
           ))}
         </div>
-        <Link className="button primary" to="/submit-project">
-          Submit your own project <ArrowRight size={18} />
-        </Link>
       </div>
     </Page>
   );

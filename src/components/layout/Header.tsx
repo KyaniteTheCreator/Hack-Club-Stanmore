@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Menu, Moon, Sun, X } from "lucide-react";
+import { ArrowRight, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { shortLogoImage } from "../../data/community";
 import { useTheme } from "../../lib/useTheme";
 
@@ -45,8 +45,8 @@ export function Header() {
           <Link to="/about" onClick={closeMenu}>
             About
           </Link>
-          <Link to="/account" onClick={closeMenu}>
-            Member login
+          <Link to="/members" onClick={closeMenu}>
+            Members Hub
           </Link>
           <Link to="/join" className="nav-join" onClick={closeMenu}>
             Join the club <ArrowRight size={16} />
@@ -54,6 +54,9 @@ export function Header() {
         </nav>
 
         <div className="header-actions">
+          <Link className="icon-button" to="/search" aria-label="Search website">
+            <Search size={18} />
+          </Link>
           <button
             className="icon-button"
             onClick={toggleTheme}
