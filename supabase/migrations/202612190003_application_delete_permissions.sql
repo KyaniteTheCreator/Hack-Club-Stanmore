@@ -19,6 +19,6 @@ with check (public.is_editor());
 create policy "administrators delete applications"
 on public.joining_applications
 for delete to authenticated
-using (public.is_admin());
+using (public.is_administrator());
 
 grant delete on public.joining_applications to authenticated;
