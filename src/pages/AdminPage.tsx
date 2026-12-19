@@ -375,6 +375,9 @@ export function AdminPage() {
               canManageNotes={
                 accessRole === "administrator" || accessRole === "owner"
               }
+              canManageMembers={
+                accessRole === "administrator" || accessRole === "owner"
+              }
             />
           )}
           {panel === "leaderboard" && <LeaderboardPanel />}
