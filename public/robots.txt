@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://kyanitethecreator.github.io/Hack-Club-Stanmore/sitemap.xml
